@@ -1,0 +1,65 @@
+name: Avix
+options:
+  bundleIdPrefix: app.ohid
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: fa
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 5L6CA87SQB
+
+targets:
+  AvixApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: AvixApp
+      - path: Shared
+    dependencies:
+      - target: AvixKeyboard
+        embed: true
+      - framework: Frameworks/TinyASR.xcframework
+        embed: false
+    entitlements:
+      path: AvixApp/AvixApp.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.app.ohid.avix
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.ohid.avix
+        PRODUCT_NAME: Avix
+        INFOPLIST_FILE: AvixApp/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_BITCODE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: AvixApp/AvixApp-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/Frameworks/headers"
+
+  AvixKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: AvixKeyboard
+      - path: Shared
+    entitlements:
+      path: AvixKeyboard/AvixKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.app.ohid.avix
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.ohid.avix.keyboard
+        PRODUCT_NAME: AvixKeyboard
+        INFOPLIST_FILE: AvixKeyboard/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: YES

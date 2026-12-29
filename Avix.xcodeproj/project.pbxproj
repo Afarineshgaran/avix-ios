@@ -1,0 +1,559 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		05737C7AD9FBCDE85C824A2C /* AvixKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 54E824CFAA009BE49C2D8729 /* AvixKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		12319BF7A62F960EEE0F2F4F /* AvixApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250C9F0A43A5683D5F32C595 /* AvixApp.swift */; };
+		16623EE0BE7DF54F6B26A54B /* fa.tzf in Resources */ = {isa = PBXBuildFile; fileRef = A97DBA5334EB64EF39BFF0D8 /* fa.tzf */; };
+		229E6913FC5AC1A6875905A1 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1BC1B8BDB21BD3C0564D06 /* ContentView.swift */; };
+		34D016E72A32089544E6E61F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E3B678AD25A61E47D5853DC3 /* Assets.xcassets */; };
+		46DF3DA57DFAAED00AFD2A72 /* SharedConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD75E9F44B25614D14346F6 /* SharedConstants.swift */; };
+		6AD5DC501FE9A6B923DBF0C3 /* Vazirmatn.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 36C01AC24870739F6BDF75DF /* Vazirmatn.ttf */; };
+		77C8A54AC8EFA7042E7F279D /* silero_vad.onnx in Resources */ = {isa = PBXBuildFile; fileRef = 94F0FA74E789798B600C5ACF /* silero_vad.onnx */; };
+		88DEF98AF1DC043A89CC1392 /* AvixFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE850F6C8ADE74B2187864F6 /* AvixFont.swift */; };
+		942A7C9C65CC6EC64F7582EA /* Vazirmatn.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 36C01AC24870739F6BDF75DF /* Vazirmatn.ttf */; };
+		9B93E5C368356D0FB257D964 /* TinyASR.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D14CD3E2CE56A6DA633B3E9C /* TinyASR.xcframework */; };
+		A24C9728795E0996AF6513F6 /* SharedConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD75E9F44B25614D14346F6 /* SharedConstants.swift */; };
+		BA1DBC4B4E0E9834FC89A12D /* PersianTextNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D7289AA7F6DF13561F85C1B /* PersianTextNormalizer.swift */; };
+		C6953B99F9FE6FB06DCF04B6 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0805F7908F7C0FEB8DD5B9BB /* KeyboardViewController.swift */; };
+		EBBC5465DA6FA01EE6894554 /* TinyASREngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3778A10B97C3EAFB7EB8F460 /* TinyASREngine.swift */; };
+		FD5FBBE08B50E91FDA590F32 /* AvixFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE850F6C8ADE74B2187864F6 /* AvixFont.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		957C3397886772F13019DB3C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 494262BBCA5961BE62E33DD5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8AAE4CA11F2CD806967FCD86;
+			remoteInfo = AvixKeyboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B59376AA9B44E6ABD3A81B48 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				05737C7AD9FBCDE85C824A2C /* AvixKeyboard.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0805F7908F7C0FEB8DD5B9BB /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		0A1BC1B8BDB21BD3C0564D06 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		1490D1ED74340EF44902C1EA /* AvixKeyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AvixKeyboard.entitlements; sourceTree = "<group>"; };
+		250C9F0A43A5683D5F32C595 /* AvixApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvixApp.swift; sourceTree = "<group>"; };
+		2D7289AA7F6DF13561F85C1B /* PersianTextNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersianTextNormalizer.swift; sourceTree = "<group>"; };
+		2E4DC24ECF27FD1D150B5A2C /* AvixApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AvixApp.entitlements; sourceTree = "<group>"; };
+		36C01AC24870739F6BDF75DF /* Vazirmatn.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Vazirmatn.ttf; sourceTree = "<group>"; };
+		3778A10B97C3EAFB7EB8F460 /* TinyASREngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TinyASREngine.swift; sourceTree = "<group>"; };
+		54E824CFAA009BE49C2D8729 /* AvixKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AvixKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		94F0FA74E789798B600C5ACF /* silero_vad.onnx */ = {isa = PBXFileReference; path = silero_vad.onnx; sourceTree = "<group>"; };
+		A75BFA83107B45DC87C8150A /* AvixApp-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "AvixApp-Bridging-Header.h"; sourceTree = "<group>"; };
+		A97DBA5334EB64EF39BFF0D8 /* fa.tzf */ = {isa = PBXFileReference; path = fa.tzf; sourceTree = "<group>"; };
+		B62ABCB6DD5350B963789D3E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		BE850F6C8ADE74B2187864F6 /* AvixFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvixFont.swift; sourceTree = "<group>"; };
+		CAA8B64A013045558F058F91 /* AvixApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AvixApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D14CD3E2CE56A6DA633B3E9C /* TinyASR.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = TinyASR.xcframework; path = Frameworks/TinyASR.xcframework; sourceTree = "<group>"; };
+		E3B678AD25A61E47D5853DC3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F1ECCB25BD372FE0C1B3FD92 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		FDD75E9F44B25614D14346F6 /* SharedConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedConstants.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		880351D45B2391E6DAE08C4E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9B93E5C368356D0FB257D964 /* TinyASR.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		26CAD5082CA13068CC8DDE33 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				36C01AC24870739F6BDF75DF /* Vazirmatn.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		2ECB120782C4305C65C4F9C6 = {
+			isa = PBXGroup;
+			children = (
+				D4FD1BF9266BBF937987782C /* AvixApp */,
+				43870C41DCABA81E56AFC1EE /* AvixKeyboard */,
+				F552C79A2D437990037F9442 /* Shared */,
+				F58F8690677A15B2D4CEE831 /* Frameworks */,
+				31D82BE7F0D069B399D9565E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		31D82BE7F0D069B399D9565E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CAA8B64A013045558F058F91 /* AvixApp.app */,
+				54E824CFAA009BE49C2D8729 /* AvixKeyboard.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		43870C41DCABA81E56AFC1EE /* AvixKeyboard */ = {
+			isa = PBXGroup;
+			children = (
+				1490D1ED74340EF44902C1EA /* AvixKeyboard.entitlements */,
+				B62ABCB6DD5350B963789D3E /* Info.plist */,
+				0805F7908F7C0FEB8DD5B9BB /* KeyboardViewController.swift */,
+			);
+			path = AvixKeyboard;
+			sourceTree = "<group>";
+		};
+		D4FD1BF9266BBF937987782C /* AvixApp */ = {
+			isa = PBXGroup;
+			children = (
+				E3B678AD25A61E47D5853DC3 /* Assets.xcassets */,
+				A75BFA83107B45DC87C8150A /* AvixApp-Bridging-Header.h */,
+				2E4DC24ECF27FD1D150B5A2C /* AvixApp.entitlements */,
+				250C9F0A43A5683D5F32C595 /* AvixApp.swift */,
+				0A1BC1B8BDB21BD3C0564D06 /* ContentView.swift */,
+				F1ECCB25BD372FE0C1B3FD92 /* Info.plist */,
+				2D7289AA7F6DF13561F85C1B /* PersianTextNormalizer.swift */,
+				3778A10B97C3EAFB7EB8F460 /* TinyASREngine.swift */,
+				FF73E0FB442C70077D006742 /* Resources */,
+			);
+			path = AvixApp;
+			sourceTree = "<group>";
+		};
+		F552C79A2D437990037F9442 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				BE850F6C8ADE74B2187864F6 /* AvixFont.swift */,
+				FDD75E9F44B25614D14346F6 /* SharedConstants.swift */,
+				26CAD5082CA13068CC8DDE33 /* Fonts */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		F58F8690677A15B2D4CEE831 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				D14CD3E2CE56A6DA633B3E9C /* TinyASR.xcframework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		FF73E0FB442C70077D006742 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A97DBA5334EB64EF39BFF0D8 /* fa.tzf */,
+				94F0FA74E789798B600C5ACF /* silero_vad.onnx */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8AAE4CA11F2CD806967FCD86 /* AvixKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3069ABFFD95EE64255444518 /* Build configuration list for PBXNativeTarget "AvixKeyboard" */;
+			buildPhases = (
+				F1B579193555688E1D7C9276 /* Sources */,
+				5EFD616D27904276A81BCF71 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AvixKeyboard;
+			packageProductDependencies = (
+			);
+			productName = AvixKeyboard;
+			productReference = 54E824CFAA009BE49C2D8729 /* AvixKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		8B76E32D51C0BBB31D130E42 /* AvixApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9812B6841BB52E8A82665C9F /* Build configuration list for PBXNativeTarget "AvixApp" */;
+			buildPhases = (
+				F2BC331F632604BB136227AC /* Sources */,
+				2707F907135ABBC8BEFC7F25 /* Resources */,
+				880351D45B2391E6DAE08C4E /* Frameworks */,
+				B59376AA9B44E6ABD3A81B48 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				48C78B285312CD9B2DD3D459 /* PBXTargetDependency */,
+			);
+			name = AvixApp;
+			packageProductDependencies = (
+			);
+			productName = AvixApp;
+			productReference = CAA8B64A013045558F058F91 /* AvixApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		494262BBCA5961BE62E33DD5 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					8AAE4CA11F2CD806967FCD86 = {
+						DevelopmentTeam = 5L6CA87SQB;
+						ProvisioningStyle = Automatic;
+					};
+					8B76E32D51C0BBB31D130E42 = {
+						DevelopmentTeam = 5L6CA87SQB;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 0A66D3E4B00767DB86FC11C1 /* Build configuration list for PBXProject "Avix" */;
+			developmentRegion = fa;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				fa,
+			);
+			mainGroup = 2ECB120782C4305C65C4F9C6;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 31D82BE7F0D069B399D9565E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8B76E32D51C0BBB31D130E42 /* AvixApp */,
+				8AAE4CA11F2CD806967FCD86 /* AvixKeyboard */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2707F907135ABBC8BEFC7F25 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				34D016E72A32089544E6E61F /* Assets.xcassets in Resources */,
+				6AD5DC501FE9A6B923DBF0C3 /* Vazirmatn.ttf in Resources */,
+				16623EE0BE7DF54F6B26A54B /* fa.tzf in Resources */,
+				77C8A54AC8EFA7042E7F279D /* silero_vad.onnx in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5EFD616D27904276A81BCF71 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				942A7C9C65CC6EC64F7582EA /* Vazirmatn.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F1B579193555688E1D7C9276 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD5FBBE08B50E91FDA590F32 /* AvixFont.swift in Sources */,
+				C6953B99F9FE6FB06DCF04B6 /* KeyboardViewController.swift in Sources */,
+				46DF3DA57DFAAED00AFD2A72 /* SharedConstants.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F2BC331F632604BB136227AC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				12319BF7A62F960EEE0F2F4F /* AvixApp.swift in Sources */,
+				88DEF98AF1DC043A89CC1392 /* AvixFont.swift in Sources */,
+				229E6913FC5AC1A6875905A1 /* ContentView.swift in Sources */,
+				BA1DBC4B4E0E9834FC89A12D /* PersianTextNormalizer.swift in Sources */,
+				A24C9728795E0996AF6513F6 /* SharedConstants.swift in Sources */,
+				EBBC5465DA6FA01EE6894554 /* TinyASREngine.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		48C78B285312CD9B2DD3D459 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8AAE4CA11F2CD806967FCD86 /* AvixKeyboard */;
+			targetProxy = 957C3397886772F13019DB3C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		643F724F2094E7BCFFD26C07 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = AvixKeyboard/AvixKeyboard.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = AvixKeyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.ohid.avix.keyboard;
+				PRODUCT_NAME = AvixKeyboard;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		9569325D74717B73CF58EE26 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = AvixApp/AvixApp.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_BITCODE = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Frameworks\"",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Frameworks/headers",
+				);
+				INFOPLIST_FILE = AvixApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.ohid.avix;
+				PRODUCT_NAME = Avix;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "AvixApp/AvixApp-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B482294B91132531B7D2E3D1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 5L6CA87SQB;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		C2DABD6BDE0145A4E7FB885E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = AvixKeyboard/AvixKeyboard.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = AvixKeyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.ohid.avix.keyboard;
+				PRODUCT_NAME = AvixKeyboard;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		D06928A95FC307C14EFEDF8C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = AvixApp/AvixApp.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_BITCODE = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Frameworks\"",
+				);
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Frameworks/headers",
+				);
+				INFOPLIST_FILE = AvixApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.ohid.avix;
+				PRODUCT_NAME = Avix;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "AvixApp/AvixApp-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F78B85C92484D84879391DC1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 5L6CA87SQB;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0A66D3E4B00767DB86FC11C1 /* Build configuration list for PBXProject "Avix" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F78B85C92484D84879391DC1 /* Debug */,
+				B482294B91132531B7D2E3D1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		3069ABFFD95EE64255444518 /* Build configuration list for PBXNativeTarget "AvixKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				643F724F2094E7BCFFD26C07 /* Debug */,
+				C2DABD6BDE0145A4E7FB885E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9812B6841BB52E8A82665C9F /* Build configuration list for PBXNativeTarget "AvixApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D06928A95FC307C14EFEDF8C /* Debug */,
+				9569325D74717B73CF58EE26 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 494262BBCA5961BE62E33DD5 /* Project object */;
+}

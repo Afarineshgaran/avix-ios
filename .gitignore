@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Signing & secrets
+.env
+*.p12
+*.cer
+*.mobileprovision
+
+# Generated native framework (rebuild via scripts/build_ios.sh)
+Frameworks/
+
+# Large speech/VAD model binaries
+*.tzf
+*.tzf.gz
+*.onnx
