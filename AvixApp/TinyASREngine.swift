@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import SwiftUI
 import UIKit
 
 private struct TinyASRWord: Decodable {
@@ -64,7 +65,6 @@ private final class TinyASRSessionBox: @unchecked Sendable {
         tinyasr_session_free(pointer)
     }
 
-    /// Feeds PCM samples (16kHz mono Float32) and returns (committed, partial) text snapshots.
     func push(samples: [Float]) -> (committed: String, partial: String)? {
         guard !samples.isEmpty else { return nil }
         let jsonPtr: UnsafePointer<CChar>? = samples.withUnsafeBufferPointer { buffer in
@@ -74,7 +74,6 @@ private final class TinyASRSessionBox: @unchecked Sendable {
         return applyEvents(from: jsonPtr)
     }
 
-    /// Finishes the session, runs final full-context re-decode (beam=4), and clears partial words.
     func finish() -> String {
         let jsonPtr = tinyasr_session_finish(pointer)
         _ = applyEvents(from: jsonPtr)
@@ -109,17 +108,13 @@ private final class TinyASRSessionBox: @unchecked Sendable {
                 openWords = event.open ?? []
                 tailWords = event.tail ?? []
                 didChange = true
-            case "eou":
-                continue
             default:
                 continue
             }
         }
 
         guard didChange else { return nil }
-        let committedText = formatTinyASRWords(committedWords)
-        let partialText = formatTinyASRWords(openWords + tailWords)
-        return (committedText, partialText)
+        return (formatTinyASRWords(committedWords), formatTinyASRWords(openWords + tailWords))
     }
 }
 
@@ -165,6 +160,7 @@ private final class TinyASRModelBox: @unchecked Sendable {
 @MainActor
 final class TinyASREngine: ObservableObject {
     @Published var isModelLoaded = false
+    @Published var isModelLoading = false
     @Published var isRecording = false
     @Published var isFinalizing = false
     @Published var readyToReturnToHostApp = false
@@ -176,47 +172,134 @@ final class TinyASREngine: ObservableObject {
     @Published var history: [String] = []
     @Published var customReplacements: [String: String] = [:]
 
+    // User preferences synced via App Group
+    @Published var voiceCommandsEnabled: Bool = SharedConstants.defaultVoiceCommandsEnabled
+    @Published var vibrationEnabled: Bool = SharedConstants.defaultVibrationEnabled
+    @Published var vibrationIntensity: Int = SharedConstants.defaultVibrationIntensity
+    @Published var autoCorrectEnabled: Bool = SharedConstants.defaultAutoCorrectEnabled
+    @Published var learnedWordCount: Int = 0
+
     private let audioEngine = AVAudioEngine()
     private let bufferLock = NSLock()
     private var pendingSamples: [Float] = []
     private var totalSampleCount = 0
+    private var smoothedLevel: Float = 0
     private let targetSampleRate: Double = 16_000
     /// Keep 0.7s leading silence so tinyasr does not drop the first word.
     private let leadingSilenceSamples = Int(16_000 * 0.7)
     /// Push audio in ~120ms batches to balance latency and CPU usage.
     private let livePushBatchSize = 1_920
+    /// Smooth RMS+peak level cadence (~32ms).
+    private let levelSmoothingAttack: Float = 0.55
+    private let levelSmoothingDecay: Float = 0.18
+    /// Unload model after 4 minutes of background inactivity.
+    private let idleUnloadDelay: TimeInterval = 4 * 60
 
     private let asrQueue = DispatchQueue(label: "app.ohid.avix.asr", qos: .userInitiated)
     private var modelBox: TinyASRModelBox?
     private var activeSession: TinyASRSessionBox?
+    private var activeSessionId: UInt64 = 0
+    private var idleUnloadWorkItem: DispatchWorkItem?
     private var launchedFromKeyboard = false
+
+    private static let openingPunct: Set<Character> = ["(", "«", "[", "{"]
+    private static let closingPunct: Set<Character> = ["،", "؛", "؟", "!", ".", ":", ",", ";", "?", ")", "»", "]", "}"]
 
     init() {
         loadPersistedState()
         loadPersianModelIfAvailable()
     }
 
-    private func loadPersistedState() {
+    func loadPersistedState() {
         guard let defaults = SharedConstants.sharedDefaults else { return }
         history = defaults.stringArray(forKey: SharedConstants.Keys.history) ?? []
-        if let dict = defaults.dictionary(forKey: SharedConstants.Keys.customReplacements) as? [String: String] {
-            customReplacements = dict
+        customReplacements = SharedConstants.customReplacements
+        voiceCommandsEnabled = SharedConstants.voiceCommandsEnabled
+        vibrationEnabled = SharedConstants.vibrationEnabled
+        vibrationIntensity = SharedConstants.vibrationIntensity
+        autoCorrectEnabled = SharedConstants.autoCorrectEnabled
+        learnedWordCount = AvixLearnedMemory.load(from: defaults).words.count
+    }
+
+    func updateVoiceCommandsEnabled(_ enabled: Bool) {
+        voiceCommandsEnabled = enabled
+        SharedConstants.voiceCommandsEnabled = enabled
+    }
+
+    func updateVibrationEnabled(_ enabled: Bool) {
+        vibrationEnabled = enabled
+        SharedConstants.vibrationEnabled = enabled
+    }
+
+    func updateVibrationIntensity(_ value: Int) {
+        let clamped = min(max(value, 0), 100)
+        vibrationIntensity = clamped
+        SharedConstants.vibrationIntensity = clamped
+    }
+
+    func updateAutoCorrectEnabled(_ enabled: Bool) {
+        autoCorrectEnabled = enabled
+        SharedConstants.autoCorrectEnabled = enabled
+    }
+
+    func clearLearnedMemory() {
+        AvixLearnedMemory.clear()
+        learnedWordCount = 0
+    }
+
+    func handleScenePhaseChange(_ phase: ScenePhase) {
+        switch phase {
+        case .active:
+            cancelIdleUnload()
+            loadPersistedState()
+            if !isModelLoaded && !isModelLoading {
+                loadPersianModelIfAvailable()
+            }
+        case .background:
+            scheduleIdleUnload()
+        default:
+            break
         }
     }
 
-    private func loadPersianModelIfAvailable() {
+    private func scheduleIdleUnload() {
+        cancelIdleUnload()
+        guard modelBox != nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, !self.isRecording, !self.isFinalizing else { return }
+                self.modelBox = nil
+                self.isModelLoaded = false
+                self.statusMessage = "مدل برای صرفه‌جویی در حافظه آزاد شد؛ با ضبط بعدی دوباره بارگذاری می‌شود."
+            }
+        }
+        idleUnloadWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + idleUnloadDelay, execute: work)
+    }
+
+    private func cancelIdleUnload() {
+        idleUnloadWorkItem?.cancel()
+        idleUnloadWorkItem = nil
+    }
+
+    func loadPersianModelIfAvailable() {
+        cancelIdleUnload()
+        guard !isModelLoaded, !isModelLoading else { return }
         guard let (asrPath, vadPath) = resolveModelPaths() else {
             isModelLoaded = false
             statusMessage = "فایل‌های fa.tzf یا silero_vad.onnx در باندل اپ پیدا نشدند."
             return
         }
 
+        isModelLoading = true
+        statusMessage = "در حال بارگذاری مدل آفلاین فارسی..."
         asrQueue.async { [weak self] in
             do {
                 let loaded = try TinyASRModelBox(asrPath: asrPath, vadPath: vadPath)
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     self.modelBox = loaded
+                    self.isModelLoading = false
                     self.isModelLoaded = true
                     self.statusMessage = "مدل آفلاین فارسی آماده است (tinyasr v\(tinyasr_version()))"
                 }
@@ -224,6 +307,7 @@ final class TinyASREngine: ObservableObject {
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     self.modelBox = nil
+                    self.isModelLoading = false
                     self.isModelLoaded = false
                     self.statusMessage = "خطا در بارگذاری مدل: \(error.localizedDescription)"
                 }
@@ -236,7 +320,6 @@ final class TinyASREngine: ObservableObject {
            let vadURL = Bundle.main.url(forResource: "silero_vad", withExtension: "onnx") {
             return (asrURL.path, vadURL.path)
         }
-
         if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
             let modelsDir = docs.appendingPathComponent("Models", isDirectory: true)
             let asrURL = modelsDir.appendingPathComponent("fa.tzf")
@@ -246,16 +329,18 @@ final class TinyASREngine: ObservableObject {
                 return (asrURL.path, vadURL.path)
             }
         }
-
         return nil
     }
 
     func startRecording(fromKeyboard: Bool = false) async {
         guard !isRecording, !isFinalizing else { return }
+        cancelIdleUnload()
         launchedFromKeyboard = fromKeyboard
 
-        // If cold-launched via avix://dictate, wait briefly for model to finish loading.
         if !isModelLoaded {
+            if !isModelLoading {
+                loadPersianModelIfAvailable()
+            }
             statusMessage = "در حال آماده‌سازی مدل فارسی..."
             for _ in 0..<80 {
                 if isModelLoaded { break }
@@ -296,6 +381,9 @@ final class TinyASREngine: ObservableObject {
                     }
                 }
             }
+
+            activeSessionId &+= 1
+            let thisSessionId = activeSessionId
             activeSession = sessionObj
 
             let session = AVAudioSession.sharedInstance()
@@ -308,6 +396,7 @@ final class TinyASREngine: ObservableObject {
             bufferLock.lock()
             pendingSamples.removeAll(keepingCapacity: true)
             totalSampleCount = leadingSilenceSamples
+            smoothedLevel = 0
             bufferLock.unlock()
 
             committedTranscript = ""
@@ -320,7 +409,7 @@ final class TinyASREngine: ObservableObject {
             let inputFormat = inputNode.outputFormat(forBus: 0)
             guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
                 activeSession = nil
-                statusMessage = "ورودی میکروفون آماده نیست (sr=\(inputFormat.sampleRate), ch=\(inputFormat.channelCount))."
+                statusMessage = "ورودی میکروفون آماده نیست."
                 return
             }
 
@@ -329,7 +418,6 @@ final class TinyASREngine: ObservableObject {
             let currentSessionBox = sessionObj
 
             inputNode.removeTap(onBus: 0)
-            // Pass nil format so iOS always uses the hardware's native bus format without throwing mismatch errors.
             inputNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
                 guard let self else { return }
                 let inFrames = Int(buffer.frameLength)
@@ -337,7 +425,6 @@ final class TinyASREngine: ObservableObject {
                 let chCount = Int(buffer.format.channelCount)
                 let actualRate = buffer.format.sampleRate > 0 ? buffer.format.sampleRate : srcRate
 
-                // Downmix to mono Float32
                 var mono = [Float](repeating: 0, count: inFrames)
                 if chCount == 1 {
                     let src = channels[0]
@@ -350,7 +437,6 @@ final class TinyASREngine: ObservableObject {
                     }
                 }
 
-                // Linear resample to 16 kHz
                 let chunk: [Float]
                 if abs(actualRate - dstRate) < 1.0 {
                     chunk = mono
@@ -371,14 +457,23 @@ final class TinyASREngine: ObservableObject {
                     chunk = out
                 }
 
+                // RMS + peak smoothing (fast attack, smooth decay) for lively voice halos
                 var peak: Float = 0
+                var sumSq: Float = 0
                 for sample in chunk {
                     let absVal = abs(sample)
                     if absVal > peak { peak = absVal }
+                    sumSq += sample * sample
                 }
+                let rms = sqrt(sumSq / Float(max(chunk.count, 1)))
+                let rawLevel = min(max(rms * 5.0, peak * 2.2), 1.0)
 
                 var batchToPush: [Float]?
+                var levelOut: Float = 0
                 self.bufferLock.lock()
+                let alpha = rawLevel > self.smoothedLevel ? self.levelSmoothingAttack : self.levelSmoothingDecay
+                self.smoothedLevel += (rawLevel - self.smoothedLevel) * alpha
+                levelOut = self.smoothedLevel
                 self.pendingSamples.append(contentsOf: chunk)
                 self.totalSampleCount += chunk.count
                 if self.pendingSamples.count >= self.livePushBatchSize {
@@ -387,15 +482,17 @@ final class TinyASREngine: ObservableObject {
                 }
                 self.bufferLock.unlock()
 
+                Task { @MainActor [weak self] in
+                    guard let self, self.isRecording, self.activeSessionId == thisSessionId else { return }
+                    self.inputLevel = levelOut
+                }
+
                 if let batch = batchToPush {
-                    Task { @MainActor [weak self] in
-                        guard let self, self.isRecording else { return }
-                        self.inputLevel = min(peak * 6, 1.0)
-                    }
                     self.asrQueue.async { [weak self] in
+                        guard let self else { return }
                         if let snapshot = currentSessionBox.push(samples: batch) {
                             Task { @MainActor [weak self] in
-                                guard let self, self.isRecording else { return }
+                                guard let self, self.isRecording, self.activeSessionId == thisSessionId else { return }
                                 self.applyLiveSnapshot(committed: snapshot.committed, partial: snapshot.partial)
                             }
                         }
@@ -416,6 +513,8 @@ final class TinyASREngine: ObservableObject {
 
     func stopAndFinalize() async {
         guard isRecording else { return }
+        // Bump sessionId immediately so any queued live snapshots are ignored.
+        activeSessionId &+= 1
         audioEngine.inputNode.removeTap(onBus: 0)
         audioEngine.stop()
         isRecording = false
@@ -445,12 +544,15 @@ final class TinyASREngine: ObservableObject {
                 if !remainingSamples.isEmpty {
                     _ = sessionObj.push(samples: remainingSamples)
                 }
-                let finalText = sessionObj.finish()
-                continuation.resume(returning: finalText)
+                continuation.resume(returning: sessionObj.finish())
             }
         }
 
-        let cleaned = PersianTextNormalizer.normalize(rawFinal, customReplacements: customReplacements)
+        let cleaned = PersianTextNormalizer.normalize(
+            rawFinal,
+            customReplacements: customReplacements,
+            applyVoiceCommands: voiceCommandsEnabled
+        )
         committedTranscript = cleaned
         partialTranscript = ""
         transcript = cleaned
@@ -461,6 +563,11 @@ final class TinyASREngine: ObservableObject {
             launchedFromKeyboard = false
             saveForKeyboard(cleaned, addToHistory: true, autoInsert: fromKeyboard)
             UIPasteboard.general.string = cleaned
+            var mem = AvixLearnedMemory.load()
+            mem.recordMultiWord(phrase: cleaned)
+            mem.save()
+            learnedWordCount = mem.words.count
+
             if fromKeyboard {
                 readyToReturnToHostApp = true
                 statusMessage = "متن آماده است و خودکار در اپ قبلی درج می‌شود."
@@ -474,25 +581,67 @@ final class TinyASREngine: ObservableObject {
         }
     }
 
+    func cancelRecording() {
+        activeSessionId &+= 1
+        guard isRecording || activeSession != nil else { return }
+        audioEngine.inputNode.removeTap(onBus: 0)
+        audioEngine.stop()
+        isRecording = false
+        isFinalizing = false
+        inputLevel = 0
+        launchedFromKeyboard = false
+        readyToReturnToHostApp = false
+        activeSession = nil
+        partialTranscript = ""
+        committedTranscript = ""
+        transcript = ""
+        SharedConstants.sharedDefaults?.set(false, forKey: SharedConstants.Keys.isRecording)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+
+        bufferLock.lock()
+        pendingSamples.removeAll(keepingCapacity: false)
+        bufferLock.unlock()
+
+        statusMessage = "ضبط لغو شد."
+    }
+
     private func applyLiveSnapshot(committed: String, partial: String) {
-        let normalizedCommitted = PersianTextNormalizer.normalize(committed, customReplacements: customReplacements)
-        let normalizedPartial = PersianTextNormalizer.normalize(partial, customReplacements: customReplacements)
+        let normalizedCommitted = PersianTextNormalizer.normalize(
+            committed,
+            customReplacements: customReplacements,
+            applyVoiceCommands: voiceCommandsEnabled,
+            preserveBoundaryNewlines: true
+        )
+        let normalizedPartial = PersianTextNormalizer.normalize(
+            partial,
+            customReplacements: customReplacements,
+            applyVoiceCommands: voiceCommandsEnabled,
+            preserveBoundaryNewlines: true
+        )
 
         committedTranscript = normalizedCommitted
         partialTranscript = normalizedPartial
+        transcript = Self.joinTranscriptSegments(committed: normalizedCommitted, partial: normalizedPartial)
+    }
 
-        if normalizedCommitted.isEmpty {
-            transcript = normalizedPartial
-        } else if normalizedPartial.isEmpty {
-            transcript = normalizedCommitted
-        } else {
-            transcript = "\(normalizedCommitted) \(normalizedPartial)"
+    static func joinTranscriptSegments(committed: String, partial: String) -> String {
+        if committed.isEmpty { return partial }
+        if partial.isEmpty { return committed }
+        guard let last = committed.last, let first = partial.first else {
+            return committed + partial
         }
+        let needsSpace = !last.isWhitespace && !openingPunct.contains(last)
+            && !first.isWhitespace && !closingPunct.contains(first)
+        return needsSpace ? "\(committed) \(partial)" : "\(committed)\(partial)"
     }
 
     func saveForKeyboard(_ text: String, addToHistory: Bool = true, autoInsert: Bool = false) {
         guard let defaults = SharedConstants.sharedDefaults else { return }
-        let normalized = PersianTextNormalizer.normalize(text, customReplacements: customReplacements)
+        let normalized = PersianTextNormalizer.normalize(
+            text,
+            customReplacements: customReplacements,
+            applyVoiceCommands: voiceCommandsEnabled
+        )
         guard !normalized.isEmpty else { return }
 
         defaults.set(normalized, forKey: SharedConstants.Keys.pendingTranscript)
@@ -504,8 +653,8 @@ final class TinyASREngine: ObservableObject {
             var updatedHistory = history
             updatedHistory.removeAll { $0 == normalized }
             updatedHistory.insert(normalized, at: 0)
-            if updatedHistory.count > 30 {
-                updatedHistory = Array(updatedHistory.prefix(30))
+            if updatedHistory.count > SharedConstants.maxHistory {
+                updatedHistory = Array(updatedHistory.prefix(SharedConstants.maxHistory))
             }
             history = updatedHistory
             defaults.set(updatedHistory, forKey: SharedConstants.Keys.history)
@@ -531,13 +680,13 @@ final class TinyASREngine: ObservableObject {
         let value = right.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty, !value.isEmpty else { return }
         customReplacements[key] = value
-        SharedConstants.sharedDefaults?.set(customReplacements, forKey: SharedConstants.Keys.customReplacements)
+        SharedConstants.customReplacements = customReplacements
         SharedConstants.sharedDefaults?.synchronize()
     }
 
     func removeReplacement(wrong: String) {
         customReplacements.removeValue(forKey: wrong)
-        SharedConstants.sharedDefaults?.set(customReplacements, forKey: SharedConstants.Keys.customReplacements)
+        SharedConstants.customReplacements = customReplacements
         SharedConstants.sharedDefaults?.synchronize()
     }
 

@@ -63,3 +63,20 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
         APPLICATION_EXTENSION_API_ONLY: YES
+
+  AvixTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AvixTests
+      - path: Shared
+        excludes:
+          - Fonts/**
+          - Dict/**
+          - AvixFont.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.ohid.avix.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
