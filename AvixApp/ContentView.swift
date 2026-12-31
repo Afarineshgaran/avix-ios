@@ -394,6 +394,31 @@ private struct SettingsView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+
+                        Divider()
+
+                        Toggle(isOn: Binding(
+                            get: { engine.soundClickEnabled },
+                            set: { engine.updateSoundClickEnabled($0) }
+                        )) {
+                            Text("صدای کلیک کلیدها")
+                                .font(AvixFont.swiftUIFont(size: 15, weight: .medium))
+                        }
+
+                        Divider()
+
+                        Toggle(isOn: Binding(
+                            get: { engine.doubleSpacePeriodEnabled },
+                            set: { engine.updateDoubleSpacePeriodEnabled($0) }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("نقطه با دوبار زدن فاصله")
+                                    .font(AvixFont.swiftUIFont(size: 15, weight: .medium))
+                                Text("دوبار تپ سریع روی Space بعد از کلمه، «. » درج می‌کند.")
+                                    .font(AvixFont.swiftUIFont(size: 12, weight: .regular))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
 
                     settingsCard(title: "حافظه یادگیری شخصی") {
@@ -666,7 +691,7 @@ private struct SetupGuideView: View {
                         Divider()
                         Text("۳. وارد Avix شوید و گزینه Allow Full Access را روشن کنید.")
                         Divider()
-                        Text("۴. با دکمه 🌐 یا کشیدن انگشت روی Space بین فارسی و English جابه‌جا شوید.")
+                        Text("۴. با دکمه فا/EN یا 🌐 بین فارسی و English جابه‌جا شوید؛ با نگه‌داشتن Space مکان‌نما را مثل ترک‌پد حرکت دهید.")
                     }
 
                     guideSection(title: "دستورهای صوتی فارسی (خلاصه)") {

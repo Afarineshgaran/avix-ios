@@ -17,6 +17,8 @@ enum SharedConstants {
     static let defaultVibrationIntensity = 15
     static let defaultAutoCorrectEnabled = false
     static let defaultVoiceCommandsEnabled = true
+    static let defaultDoubleSpacePeriodEnabled = true
+    static let defaultSoundClickEnabled = true
     static let maxHistory = 30
 
     enum Keys {
@@ -33,6 +35,8 @@ enum SharedConstants {
         static let vibrationIntensity = "avix.vibrationIntensity"
         static let autoCorrectEnabled = "avix.autoCorrectEnabled"
         static let voiceCommandsEnabled = "avix.voiceCommandsEnabled"
+        static let doubleSpacePeriodEnabled = "avix.doubleSpacePeriodEnabled"
+        static let soundClickEnabled = "avix.soundClickEnabled"
 
         static let learnedWords = "avix.learnedWords"
         static let learnedBigrams = "avix.learnedBigrams"
@@ -94,6 +98,26 @@ enum SharedConstants {
             return defaults.bool(forKey: Keys.voiceCommandsEnabled)
         }
         set { sharedDefaults?.set(newValue, forKey: Keys.voiceCommandsEnabled) }
+    }
+
+    static var doubleSpacePeriodEnabled: Bool {
+        get {
+            guard let defaults = sharedDefaults, defaults.object(forKey: Keys.doubleSpacePeriodEnabled) != nil else {
+                return defaultDoubleSpacePeriodEnabled
+            }
+            return defaults.bool(forKey: Keys.doubleSpacePeriodEnabled)
+        }
+        set { sharedDefaults?.set(newValue, forKey: Keys.doubleSpacePeriodEnabled) }
+    }
+
+    static var soundClickEnabled: Bool {
+        get {
+            guard let defaults = sharedDefaults, defaults.object(forKey: Keys.soundClickEnabled) != nil else {
+                return defaultSoundClickEnabled
+            }
+            return defaults.bool(forKey: Keys.soundClickEnabled)
+        }
+        set { sharedDefaults?.set(newValue, forKey: Keys.soundClickEnabled) }
     }
 
     static var customReplacements: [String: String] {

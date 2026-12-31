@@ -133,4 +133,31 @@ final class KeyboardStateController {
         }
         return state
     }
+
+    @discardableResult
+    func setShiftOnceIfAutoCap() -> KeyboardUiState {
+        if state.language == .english && state.panel == .letters && state.shiftState == .off {
+            state.shiftState = .once
+        }
+        return state
+    }
+
+    static let doubleSpaceWindowMs: Int64 = 450
+
+    /// Returns true when English Shift should auto-capitalize at start of field or after sentence end.
+    static func shouldAutoCapitalize(beforeCursor: String, language: KeyboardLanguage) -> Bool {
+        guard language == .english else { return false }
+        let trimmed = beforeCursor.trimmingCharacters(in: CharacterSet(charactersIn: " \t"))
+        guard let last = trimmed.last else { return true }
+        return last == "." || last == "!" || last == "?" || last == "\n"
+    }
+
+    /// Returns true when a rapid second Space tap after a word should become ". ".
+    static func shouldInsertDoubleSpacePeriod(beforeCursor: String, timeDeltaMs: Int64, enabled: Bool) -> Bool {
+        guard enabled, timeDeltaMs > 0, timeDeltaMs <= doubleSpaceWindowMs else { return false }
+        guard beforeCursor.hasSuffix(" ") else { return false }
+        let withoutTrailingSpace = beforeCursor.dropLast()
+        guard let prevChar = withoutTrailingSpace.last else { return false }
+        return prevChar.isLetter || prevChar.isNumber
+    }
 }

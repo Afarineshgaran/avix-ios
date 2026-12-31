@@ -1,18 +1,28 @@
 import UIKit
 
-/// Lightweight Samsung-style bilingual iOS Keyboard Extension for Avix (آویکس).
+/// Lightweight native-iOS/Samsung-style bilingual Keyboard Extension for Avix (آویکس).
 /// IMPORTANT: Never load TinyASR inside this extension (iOS Jetsam cap is ~30-60 MB).
 /// Audio capture and offline Persian ASR run inside AvixApp via App Groups.
 final class KeyboardViewController: UIInputViewController {
     private let stateController = KeyboardStateController(initialLanguage: KeyboardLanguage.fromCode(SharedConstants.keyboardLanguage))
     private let haptics = HapticFeedbackController()
-    private let keyPreview = KeyPreviewPopup()
+    private let canvasView = KeyboardCanvasView()
+    private let previewOverlay = KeyPreviewOverlayView()
     private lazy var suggestionEngine: WordSuggestionEngine = .fromBundle(.main)
 
+    private let suggestionQueue = DispatchQueue(label: "app.ohid.avix.suggestions", qos: .userInitiated)
+    private var suggestionGen: UInt64 = 0
+
     private var learnedMemory = AvixLearnedMemory()
-    private var lastAutoCorrection: (original: String, corrected: String)?
+    private var lastAutoCorrection: (original: String, corrected: String, trailing: String)?
     private var lastUndoInsertion: String?
     private var heightConstraint: NSLayoutConstraint?
+
+    // Cursor cache with 180ms local-edit echo guard so async textDocumentProxy lag never flashes stale text.
+    private var cachedBeforeCursor: String = ""
+    private var lastLocalEditTime: TimeInterval = 0
+    private let echoGuardSeconds: TimeInterval = 0.18
+    private var lastSpaceTapMs: Int64 = 0
 
     private let rootStack = UIStackView()
     private let toolbarStack = UIStackView()
@@ -21,57 +31,66 @@ final class KeyboardViewController: UIInputViewController {
     private let undoButton = UIButton(type: .system)
     private let helpButton = UIButton(type: .system)
     private let micButton = UIButton(type: .system)
-    private let keysContainer = UIStackView()
     private let helpPanel = UIView()
     private var isShowingHelp = false
 
-    private var activeSuggestions: [String] = []
-    private var cachedClipboardPreview: String?
-    private var backspaceTimer: Timer?
+    private var backspaceDelayWork: DispatchWorkItem?
     private var backspaceRepeatTimer: Timer?
-    private var longPressTimer: Timer?
-    private var activeAltCommitted = false
-    private weak var activeKeyButton: UIButton?
+    private var backspaceRepeatCount = 0
+    private var isWordDeleting = false
 
-    private let standardKeyboardHeight: CGFloat = 266
-    private let numberPadHeight: CGFloat = 224
+    private let standardKeyboardHeight: CGFloat = 276
+    private let numberPadHeight: CGFloat = 232
 
     override func viewDidLoad() {
         super.viewDidLoad()
         learnedMemory = AvixLearnedMemory.load()
         setupRootUI()
+        wireCanvasCallbacks()
+        updateBackgroundColor()
+        syncBeforeCursorFromProxy()
         applyInputHintFromProxy()
-        renderKeyboard()
-        refreshSuggestions()
+        applyAutoCapitalizationIfNeeded()
+        pushStateToCanvas()
+        scheduleSuggestionRefresh()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         learnedMemory = AvixLearnedMemory.load()
         haptics.prepare()
+        updateBackgroundColor()
+        syncBeforeCursorFromProxy()
         applyInputHintFromProxy()
         handleAutoInsertIfNeeded()
-        renderKeyboard()
-        refreshSuggestions()
+        applyAutoCapitalizationIfNeeded()
+        pushStateToCanvas()
+        scheduleSuggestionRefresh()
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
-        refreshSuggestions()
+        let now = Date().timeIntervalSince1970
+        if now - lastLocalEditTime >= echoGuardSeconds {
+            syncBeforeCursorFromProxy()
+        }
+        applyAutoCapitalizationIfNeeded()
+        pushStateToCanvas()
+        scheduleSuggestionRefresh()
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         if previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle {
-            renderKeyboard()
+            updateBackgroundColor()
+            canvasView.setNeedsDisplay()
+            previewOverlay.setNeedsDisplay()
         }
     }
 
     // MARK: - UI Setup
 
     private func setupRootUI() {
-        view.backgroundColor = UIColor.secondarySystemBackground
-
         let hc = view.heightAnchor.constraint(equalToConstant: standardKeyboardHeight)
         hc.priority = .init(999)
         hc.isActive = true
@@ -82,25 +101,36 @@ final class KeyboardViewController: UIInputViewController {
         rootStack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(rootStack)
         NSLayoutConstraint.activate([
-            rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
-            rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -4),
+            rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 3),
+            rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -3),
             rootStack.topAnchor.constraint(equalTo: view.topAnchor, constant: 5),
-            rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -6)
+            rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -5)
         ])
 
         setupToolbar()
-        keysContainer.axis = .vertical
-        keysContainer.spacing = 6
-        keysContainer.distribution = .fillEqually
-        keysContainer.semanticContentAttribute = .forceLeftToRight
-
         setupHelpPanel()
 
+        canvasView.previewOverlay = previewOverlay
+
         rootStack.addArrangedSubview(toolbarStack)
-        rootStack.addArrangedSubview(keysContainer)
+        rootStack.addArrangedSubview(canvasView)
         rootStack.addArrangedSubview(helpPanel)
 
-        view.addSubview(keyPreview)
+        previewOverlay.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(previewOverlay)
+        NSLayoutConstraint.activate([
+            previewOverlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            previewOverlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            previewOverlay.topAnchor.constraint(equalTo: view.topAnchor),
+            previewOverlay.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
+
+    private func updateBackgroundColor() {
+        let isDark = traitCollection.userInterfaceStyle == .dark
+        view.backgroundColor = isDark
+            ? UIColor(red: 0x1C/255, green: 0x1C/255, blue: 0x1E/255, alpha: 1)
+            : UIColor(red: 0xD1/255, green: 0xD3/255, blue: 0xD9/255, alpha: 1)
     }
 
     private func setupToolbar() {
@@ -189,13 +219,13 @@ final class KeyboardViewController: UIInputViewController {
         bodyLabel.font = AvixFont.uiFont(size: 12, weight: .regular)
         bodyLabel.textColor = .secondaryLabel
         bodyLabel.text = """
-        • کشیدن انگشت روی فاصله یا تپ روی 🌐: سوییچ فارسی / English
-        • نگه‌داشتن 🌐: انتخاب کیبورد دیگر سیستم
+        • نگه‌داشتن Space (ترک‌پد): حرکت نرم مکان‌نما بین کلمات
+        • دوبار تپ سریع روی Space: درج نقطه (. )
+        • تپ روی فا/EN یا 🌐: سوییچ فارسی / English (نگه‌داشتن 🌐: سوییچر سیستم)
         • دوبار تپ روی Shift: قفل حروف بزرگ / علائم فارسی
-        • نگه‌داشتن کلیدها: درج کاراکتر فرعی
-        • «خط جدید» / «خط بعد» / «پاراگراف جدید» ← شکستن خط
-        • «کاما» / «ویرگول» / «نقطه» / «علامت سوال» / «علامت تعجب»
-        • «پرانتز باز/بسته» / «گیومه باز/بسته» / «دو نقطه» / «نقطه ویرگول»
+        • نگه‌داشتن کلیدها: انتخاب کاراکترهای فرعی
+        • نگه‌داشتن Backspace: حذف پیوسته و سپس کلمه‌به‌کلمه
+        • دستورات صوتی: «خط جدید»، «پاراگراف جدید»، «کاما»، «نقطه»، «علامت سوال»، «علامت تعجب»، «پرانتز باز/بسته»، «گیومه باز/بسته»
         """
 
         let closeButton = UIButton(type: .system)
@@ -244,281 +274,137 @@ final class KeyboardViewController: UIInputViewController {
         return button
     }
 
-    // MARK: - Keyboard Rendering
+    // MARK: - Canvas Wiring
 
-    private func renderKeyboard() {
-        keysContainer.arrangedSubviews.forEach {
-            keysContainer.removeArrangedSubview($0)
-            $0.removeFromSuperview()
-        }
+    private func wireCanvasCallbacks() {
+        canvasView.callbacks = KeyboardCanvasCallbacks(
+            onText: { [weak self] val in self?.commitText(val) },
+            onShift: { [weak self] in
+                guard let self else { return }
+                let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+                self.stateController.onShiftTapped(nowMs: nowMs)
+                self.pushStateToCanvas()
+            },
+            onBackspaceDown: { [weak self] in self?.handleBackspaceDown() },
+            onBackspaceUp: { [weak self] in self?.handleBackspaceUp() },
+            onSpace: { [weak self] in self?.handleSpaceTap() },
+            onTrackpadStart: { [weak self] in self?.haptics.trackpadActivated() },
+            onTrackpadMove: { [weak self] offset in
+                guard let self else { return }
+                self.textDocumentProxy.adjustTextPosition(byCharacterOffset: offset)
+                self.haptics.trackpadTick()
+            },
+            onTrackpadEnd: { [weak self] in
+                guard let self else { return }
+                self.lastLocalEditTime = 0
+                self.syncBeforeCursorFromProxy()
+                self.applyAutoCapitalizationIfNeeded()
+                self.pushStateToCanvas()
+                self.scheduleSuggestionRefresh()
+            },
+            onZwnj: { [weak self] in
+                guard let self else { return }
+                self.lastAutoCorrection = nil
+                self.insertLocalText("\u{200C}")
+                self.scheduleSuggestionRefresh()
+            },
+            onEnter: { [weak self] in self?.commitWordBoundary(trailing: "\n") },
+            onSwitchLanguage: { [weak self] in self?.toggleLanguage() },
+            onLongPressGlobe: { [weak self] in self?.advanceToNextInputMode() },
+            onToggleSymbols: { [weak self] in
+                guard let self else { return }
+                self.stateController.toggleSymbols()
+                self.pushStateToCanvas()
+            },
+            onToggleSymbolsPage: { [weak self] in
+                guard let self else { return }
+                self.stateController.toggleSymbolsPage()
+                self.pushStateToCanvas()
+            },
+            onBackToLetters: { [weak self] in
+                guard let self else { return }
+                self.stateController.backToLetters()
+                self.pushStateToCanvas()
+            },
+            onHaptic: { [weak self] in self?.haptics.keyTap() }
+        )
+    }
 
-        let currentState = stateController.state
-        heightConstraint?.constant = (currentState.panel == .numbers && !isShowingHelp) ? numberPadHeight : standardKeyboardHeight
+    private func pushStateToCanvas() {
+        let state = stateController.state
+        // Modern Face ID iPhones already display Apple's bottom globe bar (needsInputModeSwitchKey == false),
+        // so show a clean "EN" / "فا" label instead of duplicating the globe icon.
+        let showLangLabel = !needsInputModeSwitchKey
+        canvasView.setKeyboardState(state, showLanguageLabel: showLangLabel, returnKeyStyle: currentReturnKeyStyle())
+        heightConstraint?.constant = (state.panel == .numbers && !isShowingHelp) ? numberPadHeight : standardKeyboardHeight
+    }
 
-        let rows = KeyboardLayouts.rows(for: currentState)
-        for row in rows {
-            let rowStack = UIStackView()
-            rowStack.axis = .horizontal
-            rowStack.spacing = 4
-            rowStack.distribution = .fill
-            rowStack.semanticContentAttribute = .forceLeftToRight
-
-            let totalWeight = row.reduce(0.0) { $0 + $1.weight }
-            var firstView: UIView?
-            for spec in row {
-                let keyView: UIView
-                if spec.action == .spacer {
-                    keyView = UIView()
-                    keyView.isUserInteractionEnabled = false
-                } else {
-                    keyView = makeKeyButton(spec: spec)
-                }
-                rowStack.addArrangedSubview(keyView)
-                if totalWeight > 0 {
-                    let ratio = CGFloat(spec.weight / totalWeight)
-                    keyView.widthAnchor.constraint(equalTo: rowStack.widthAnchor, multiplier: ratio, constant: -4 * (1 - ratio)).isActive = true
-                }
-                if firstView == nil { firstView = keyView }
-            }
-            keysContainer.addArrangedSubview(rowStack)
+    private func currentReturnKeyStyle() -> ReturnKeyStyle {
+        switch textDocumentProxy.returnKeyType ?? .default {
+        case .search, .google, .yahoo: return .search
+        case .send: return .send
+        case .go, .route, .join: return .go
+        case .next, .continue: return .next
+        case .done: return .done
+        default: return .default
         }
     }
 
-    private func makeKeyButton(spec: KeySpec) -> UIButton {
-        let button = KeyButton(spec: spec)
-        button.layer.cornerRadius = 7
-        button.layer.shadowColor = UIColor.black.cgColor
-        button.layer.shadowOpacity = traitCollection.userInterfaceStyle == .dark ? 0.35 : 0.14
-        button.layer.shadowOffset = CGSize(width: 0, height: 1)
-        button.layer.shadowRadius = 0.5
+    // MARK: - Text Editing & Cursor Cache
 
-        let isAlt = spec.isAltStyle
-        button.backgroundColor = isAlt ? altKeyBackgroundColor() : primaryKeyBackgroundColor()
-        button.tintColor = .label
-
-        if let iconType = spec.iconType {
-            let imgName: String = switch iconType {
-            case .shiftOff: "shift"
-            case .shiftOn: "shift.fill"
-            case .shiftLocked: "capslock.fill"
-            case .backspace: "delete.left"
-            case .globe: "globe"
-            case .enter: "return"
-            }
-            button.setImage(UIImage(systemName: imgName), for: .normal)
-            button.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: 16, weight: .medium), forImageIn: .normal)
-            if iconType == .shiftOn || iconType == .shiftLocked {
-                button.tintColor = .systemBlue
-            }
-        } else {
-            let fontSize: CGFloat = spec.action == .space ? 13 : (spec.label.count > 2 ? 12 : 18)
-            let weight: AvixFont.Weight = isAlt ? .medium : .regular
-            let displayText = spec.isolateLtr ? "\u{2066}\(spec.label)\u{2069}" : spec.label
-            let ps = NSMutableParagraphStyle()
-            ps.baseWritingDirection = spec.isolateLtr ? .leftToRight : .natural
-            ps.alignment = .center
-            button.setAttributedTitle(
-                NSAttributedString(
-                    string: displayText,
-                    attributes: [
-                        .font: AvixFont.uiFont(size: fontSize, weight: weight),
-                        .foregroundColor: UIColor.label,
-                        .paragraphStyle: ps
-                    ]
-                ),
-                for: .normal
-            )
-            button.semanticContentAttribute = spec.isolateLtr ? .forceLeftToRight : .unspecified
-        }
-
-        if let hint = spec.hint, !hint.isEmpty {
-            let hintLabel = UILabel()
-            hintLabel.text = hint
-            hintLabel.font = AvixFont.uiFont(size: 8.5, weight: .regular)
-            hintLabel.textColor = .tertiaryLabel
-            hintLabel.translatesAutoresizingMaskIntoConstraints = false
-            hintLabel.isUserInteractionEnabled = false
-            button.addSubview(hintLabel)
-            NSLayoutConstraint.activate([
-                hintLabel.topAnchor.constraint(equalTo: button.topAnchor, constant: 2),
-                hintLabel.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -3)
-            ])
-        }
-
-        switch spec.action {
-        case .backspace:
-            button.addTarget(self, action: #selector(handleBackspaceDown(_:)), for: .touchDown)
-            button.addTarget(self, action: #selector(handleBackspaceUp(_:)), for: [.touchUpInside, .touchUpOutside, .touchCancel])
-        case .space:
-            button.addTarget(self, action: #selector(handleSpaceTap), for: .touchUpInside)
-            let swipeLeft = UISwipeGestureRecognizer(target: self, action: #selector(handleSpaceSwipe))
-            swipeLeft.direction = .left
-            let swipeRight = UISwipeGestureRecognizer(target: self, action: #selector(handleSpaceSwipe))
-            swipeRight.direction = .right
-            button.addGestureRecognizer(swipeLeft)
-            button.addGestureRecognizer(swipeRight)
-        case .switchLanguage:
-            button.addTarget(self, action: #selector(handleGlobeTap), for: .touchUpInside)
-            let lp = UILongPressGestureRecognizer(target: self, action: #selector(handleGlobeLongPress(_:)))
-            lp.minimumPressDuration = 0.4
-            button.addGestureRecognizer(lp)
-        default:
-            button.addTarget(self, action: #selector(handleKeyDown(_:)), for: .touchDown)
-            button.addTarget(self, action: #selector(handleKeyUp(_:)), for: .touchUpInside)
-            button.addTarget(self, action: #selector(handleKeyCancel(_:)), for: [.touchUpOutside, .touchCancel, .touchDragExit])
-        }
-
-        return button
+    private func syncBeforeCursorFromProxy() {
+        cachedBeforeCursor = textDocumentProxy.documentContextBeforeInput ?? ""
     }
 
-    private func primaryKeyBackgroundColor() -> UIColor {
-        traitCollection.userInterfaceStyle == .dark ? UIColor(white: 0.36, alpha: 1) : .systemBackground
-    }
-
-    private func altKeyBackgroundColor() -> UIColor {
-        traitCollection.userInterfaceStyle == .dark ? UIColor(white: 0.22, alpha: 1) : UIColor.systemGray4
-    }
-
-    // MARK: - Key Events
-
-    @objc private func handleKeyDown(_ sender: KeyButton) {
-        haptics.keyTap()
-        activeAltCommitted = false
-        activeKeyButton = sender
-        sender.alpha = 0.72
-
-        if case .text(let val) = sender.spec.action {
-            let shown = sender.spec.isolateLtr ? sender.spec.label : val
-            keyPreview.show(text: shown, isolateLtr: sender.spec.isolateLtr, above: sender, in: view)
+    private func insertLocalText(_ text: String) {
+        textDocumentProxy.insertText(text)
+        cachedBeforeCursor.append(text)
+        if cachedBeforeCursor.count > 240 {
+            cachedBeforeCursor = String(cachedBeforeCursor.suffix(240))
         }
+        lastLocalEditTime = Date().timeIntervalSince1970
+    }
 
-        longPressTimer?.invalidate()
-        if let altText = sender.spec.altText, !altText.isEmpty {
-            longPressTimer = Timer.scheduledTimer(withTimeInterval: 0.38, repeats: false) { [weak self, weak sender] _ in
-                guard let self, let sender else { return }
-                self.activeAltCommitted = true
-                self.haptics.keyTap()
-                self.keyPreview.show(text: altText, isolateLtr: false, above: sender, in: self.view)
+    private func deleteLocalBackward(count: Int = 1) {
+        guard count > 0 else { return }
+        for _ in 0..<count {
+            textDocumentProxy.deleteBackward()
+            if !cachedBeforeCursor.isEmpty {
+                cachedBeforeCursor.removeLast()
             }
         }
+        lastLocalEditTime = Date().timeIntervalSince1970
     }
 
-    @objc private func handleKeyUp(_ sender: KeyButton) {
-        longPressTimer?.invalidate()
-        longPressTimer = nil
-        sender.alpha = 1.0
-        keyPreview.hide()
-        defer {
-            activeAltCommitted = false
-            activeKeyButton = nil
-        }
+    private func toggleLanguage() {
+        let nextLang = stateController.toggleLanguage()
+        SharedConstants.keyboardLanguage = nextLang.rawValue
+        applyAutoCapitalizationIfNeeded()
+        pushStateToCanvas()
+        scheduleSuggestionRefresh()
+    }
 
-        if activeAltCommitted, let altText = sender.spec.altText {
-            commitText(altText)
+    private func handleSpaceTap() {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        let delta = nowMs - lastSpaceTapMs
+        lastSpaceTapMs = nowMs
+
+        if KeyboardStateController.shouldInsertDoubleSpacePeriod(
+            beforeCursor: cachedBeforeCursor,
+            timeDeltaMs: delta,
+            enabled: SharedConstants.doubleSpacePeriodEnabled
+        ) {
+            deleteLocalBackward(count: 1)
+            insertLocalText(". ")
+            lastAutoCorrection = (original: "  ", corrected: ".", trailing: " ")
+            lastSpaceTapMs = 0
+            applyAutoCapitalizationIfNeeded()
+            pushStateToCanvas()
+            scheduleSuggestionRefresh()
             return
         }
 
-        switch sender.spec.action {
-        case .text(let val):
-            commitText(val)
-        case .shift:
-            let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-            stateController.onShiftTapped(nowMs: nowMs)
-            renderKeyboard()
-        case .zwnj:
-            lastAutoCorrection = nil
-            textDocumentProxy.insertText("\u{200C}")
-        case .enter:
-            commitWordBoundary(trailing: "\n")
-        case .toggleSymbols:
-            stateController.toggleSymbols()
-            renderKeyboard()
-        case .toggleSymbolsPage:
-            stateController.toggleSymbolsPage()
-            renderKeyboard()
-        case .backToLetters:
-            stateController.backToLetters()
-            renderKeyboard()
-        default:
-            break
-        }
-    }
-
-    @objc private func handleKeyCancel(_ sender: KeyButton) {
-        longPressTimer?.invalidate()
-        longPressTimer = nil
-        sender.alpha = 1.0
-        keyPreview.hide()
-        activeAltCommitted = false
-        activeKeyButton = nil
-    }
-
-    @objc private func handleSpaceTap() {
-        haptics.keyTap()
         commitWordBoundary(trailing: " ")
-    }
-
-    @objc private func handleSpaceSwipe() {
-        haptics.keyTap()
-        let nextLang = stateController.toggleLanguage()
-        SharedConstants.keyboardLanguage = nextLang.rawValue
-        renderKeyboard()
-        refreshSuggestions()
-    }
-
-    @objc private func handleGlobeTap() {
-        haptics.keyTap()
-        let nextLang = stateController.toggleLanguage()
-        SharedConstants.keyboardLanguage = nextLang.rawValue
-        renderKeyboard()
-        refreshSuggestions()
-    }
-
-    @objc private func handleGlobeLongPress(_ gesture: UILongPressGestureRecognizer) {
-        if gesture.state == .began {
-            haptics.keyTap()
-            advanceToNextInputMode()
-        }
-    }
-
-    @objc private func handleBackspaceDown(_ sender: KeyButton) {
-        haptics.keyTap()
-        sender.alpha = 0.72
-        performSingleBackspace(allowRevertAutoCorrect: true)
-
-        backspaceTimer?.invalidate()
-        backspaceRepeatTimer?.invalidate()
-        backspaceTimer = Timer.scheduledTimer(withTimeInterval: 0.42, repeats: false) { [weak self] _ in
-            self?.backspaceRepeatTimer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
-                self?.performSingleBackspace(allowRevertAutoCorrect: false)
-            }
-        }
-    }
-
-    @objc private func handleBackspaceUp(_ sender: KeyButton) {
-        sender.alpha = 1.0
-        backspaceTimer?.invalidate()
-        backspaceTimer = nil
-        backspaceRepeatTimer?.invalidate()
-        backspaceRepeatTimer = nil
-    }
-
-    private func performSingleBackspace(allowRevertAutoCorrect: Bool) {
-        if allowRevertAutoCorrect, let revert = lastAutoCorrection {
-            let before = textDocumentProxy.documentContextBeforeInput ?? ""
-            if before.hasSuffix(revert.corrected + " ") {
-                for _ in 0..<(revert.corrected.count + 1) {
-                    textDocumentProxy.deleteBackward()
-                }
-                textDocumentProxy.insertText(revert.original + " ")
-                lastAutoCorrection = nil
-                refreshSuggestions()
-                return
-            }
-            lastAutoCorrection = nil
-        }
-        textDocumentProxy.deleteBackward()
-        refreshSuggestions()
     }
 
     private func commitText(_ value: String) {
@@ -528,36 +414,32 @@ final class KeyboardViewController: UIInputViewController {
             commitWordBoundary(trailing: value)
             return
         }
-        textDocumentProxy.insertText(value)
+        insertLocalText(value)
         lastUndoInsertion = nil
         updateUndoButton()
 
         let prevShift = stateController.state.shiftState
         stateController.onCharacterCommitted()
         if prevShift == .once {
-            renderKeyboard()
+            pushStateToCanvas()
         }
-        refreshSuggestions()
+        scheduleSuggestionRefresh()
     }
 
     private func commitWordBoundary(trailing: String) {
         let lang = stateController.state.language
-        let (prevPrevWord, prevWord, currentWord) = extractContextWords(language: lang)
+        let (prevPrevWord, prevWord, currentWord) = extractContextWords(from: cachedBeforeCursor, language: lang)
         var didAutoCorrect = false
 
         if !currentWord.isEmpty {
-            // Optional auto-correction (default OFF)
             if SharedConstants.autoCorrectEnabled {
                 if let prev = prevWord, lang == .persian,
-                   let merged = suggestionEngine.checkTwoWordZwnjMerge(previousWord: prev, currentWord: currentWord) {
-                    let deleteLen = prev.count + 1 + currentWord.count
-                    let before = textDocumentProxy.documentContextBeforeInput ?? ""
-                    if before.hasSuffix("\(prev) \(currentWord)") {
-                        for _ in 0..<deleteLen { textDocumentProxy.deleteBackward() }
-                        textDocumentProxy.insertText(merged)
-                        lastAutoCorrection = ("\(prev) \(currentWord)", merged)
-                        didAutoCorrect = true
-                    }
+                   let merged = suggestionEngine.checkTwoWordZwnjMerge(previousWord: prev, currentWord: currentWord),
+                   cachedBeforeCursor.hasSuffix("\(prev) \(currentWord)") {
+                    deleteLocalBackward(count: prev.count + 1 + currentWord.count)
+                    insertLocalText(merged)
+                    lastAutoCorrection = ("\(prev) \(currentWord)", merged, trailing)
+                    didAutoCorrect = true
                 } else {
                     let res = suggestionEngine.suggest(
                         rawWord: currentWord,
@@ -567,9 +449,9 @@ final class KeyboardViewController: UIInputViewController {
                         limit: 3
                     )
                     if let target = res.autoCorrectTarget, target != currentWord {
-                        for _ in 0..<currentWord.count { textDocumentProxy.deleteBackward() }
-                        textDocumentProxy.insertText(target)
-                        lastAutoCorrection = (currentWord, target)
+                        deleteLocalBackward(count: currentWord.count)
+                        insertLocalText(target)
+                        lastAutoCorrection = (currentWord, target, trailing)
                         didAutoCorrect = true
                     }
                 }
@@ -583,46 +465,171 @@ final class KeyboardViewController: UIInputViewController {
             lastAutoCorrection = nil
         }
 
-        textDocumentProxy.insertText(trailing)
-        refreshSuggestions()
+        insertLocalText(trailing)
+        applyAutoCapitalizationIfNeeded()
+        pushStateToCanvas()
+        scheduleSuggestionRefresh()
     }
 
-    // MARK: - Suggestions & Clipboard Chip
+    // MARK: - Accelerated Word-by-Word Backspace
 
-    private func refreshSuggestions() {
-        let lang = stateController.state.language
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        let (prevPrevWord, prevWord, currentWord) = extractContextWords(language: lang)
+    private func handleBackspaceDown() {
+        cancelBackspaceTimers()
+        backspaceRepeatCount = 0
+        isWordDeleting = false
+        performSingleBackspace(allowRevertAutoCorrect: true)
 
-        let results: [String]
-        if !currentWord.isEmpty {
-            results = suggestionEngine.suggest(
-                rawWord: currentWord,
-                language: lang,
-                customReplacements: SharedConstants.customReplacements,
-                learnedWords: learnedMemory.words,
-                limit: 3
-            ).suggestions
-        } else if let prevWord, before.last?.isWhitespace == true {
-            results = suggestionEngine.suggestNextWord(
-                prevPrevWord: prevPrevWord,
-                previousWord: prevWord,
-                language: lang,
-                learnedBigrams: learnedMemory.bigrams,
-                learnedTrigrams: learnedMemory.trigrams,
-                limit: 3
-            )
-        } else {
-            results = []
+        let delayWork = DispatchWorkItem { [weak self] in
+            self?.startBackspaceRepeatTimer()
+        }
+        backspaceDelayWork = delayWork
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.40, execute: delayWork)
+    }
+
+    private func handleBackspaceUp() {
+        cancelBackspaceTimers()
+    }
+
+    private func startBackspaceRepeatTimer() {
+        backspaceRepeatTimer?.invalidate()
+        backspaceRepeatTimer = Timer.scheduledTimer(withTimeInterval: 0.065, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            self.backspaceRepeatCount += 1
+            if self.backspaceRepeatCount >= 14 && !self.isWordDeleting {
+                self.isWordDeleting = true
+                timer.invalidate()
+                self.startWordDeleteTimer()
+                return
+            }
+            self.performSingleBackspace(allowRevertAutoCorrect: false)
+        }
+    }
+
+    private func startWordDeleteTimer() {
+        backspaceRepeatTimer?.invalidate()
+        backspaceRepeatTimer = Timer.scheduledTimer(withTimeInterval: 0.14, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            self.performWordBackspace()
+        }
+    }
+
+    private func cancelBackspaceTimers() {
+        backspaceDelayWork?.cancel()
+        backspaceDelayWork = nil
+        backspaceRepeatTimer?.invalidate()
+        backspaceRepeatTimer = nil
+    }
+
+    private func performSingleBackspace(allowRevertAutoCorrect: Bool) {
+        if allowRevertAutoCorrect, let revert = lastAutoCorrection {
+            let suffix = revert.corrected + revert.trailing
+            if cachedBeforeCursor.hasSuffix(suffix) {
+                deleteLocalBackward(count: suffix.count)
+                insertLocalText(revert.original == "  " ? " " : revert.original + revert.trailing)
+                lastAutoCorrection = nil
+                applyAutoCapitalizationIfNeeded()
+                pushStateToCanvas()
+                scheduleSuggestionRefresh()
+                return
+            }
+            lastAutoCorrection = nil
         }
 
-        activeSuggestions = results
+        deleteLocalBackward(count: 1)
+        applyAutoCapitalizationIfNeeded()
+        pushStateToCanvas()
+        scheduleSuggestionRefresh()
+    }
 
-        // Show smart clipboard paste chip when there are no active mid-sentence predictions
+    private func performWordBackspace() {
+        let before = cachedBeforeCursor
+        guard !before.isEmpty else { return }
+
+        var charsToDelete = 0
+        var idx = before.endIndex
+        // First eat trailing whitespace
+        while idx > before.startIndex {
+            let prev = before.index(before: idx)
+            if before[prev].isWhitespace {
+                charsToDelete += 1
+                idx = prev
+            } else {
+                break
+            }
+        }
+        // Then eat the preceding word up to whitespace or punctuation boundary
+        while idx > before.startIndex {
+            let prev = before.index(before: idx)
+            let ch = before[prev]
+            if ch.isWhitespace || ch == "\n" {
+                break
+            }
+            charsToDelete += 1
+            idx = prev
+        }
+
+        deleteLocalBackward(count: max(1, charsToDelete))
+        applyAutoCapitalizationIfNeeded()
+        pushStateToCanvas()
+        scheduleSuggestionRefresh()
+    }
+
+    // MARK: - Auto-Capitalization
+
+    private func applyAutoCapitalizationIfNeeded() {
+        guard textDocumentProxy.autocapitalizationType != .none else { return }
+        let lang = stateController.state.language
+        if KeyboardStateController.shouldAutoCapitalize(beforeCursor: cachedBeforeCursor, language: lang) {
+            stateController.setShiftOnceIfAutoCap()
+        }
+    }
+
+    // MARK: - Async Off-Main-Thread Suggestions
+
+    private func scheduleSuggestionRefresh() {
+        suggestionGen &+= 1
+        let gen = suggestionGen
+        let lang = stateController.state.language
+        let before = cachedBeforeCursor
+        let custom = SharedConstants.customReplacements
+        let mem = learnedMemory
         let clipText = readClipboardCandidate()
-        let showPasteChip = results.isEmpty && clipText != nil
-        if showPasteChip, let clipText {
-            cachedClipboardPreview = clipText
+        let engine = suggestionEngine
+
+        suggestionQueue.async { [weak self] in
+            guard let self else { return }
+            let (prevPrevWord, prevWord, currentWord) = Self.extractContextWords(from: before, language: lang)
+            let results: [String]
+            if !currentWord.isEmpty {
+                results = engine.suggest(
+                    rawWord: currentWord,
+                    language: lang,
+                    customReplacements: custom,
+                    learnedWords: mem.words,
+                    limit: 3
+                ).suggestions
+            } else if let prevWord, before.last?.isWhitespace == true {
+                results = engine.suggestNextWord(
+                    prevPrevWord: prevPrevWord,
+                    previousWord: prevWord,
+                    language: lang,
+                    learnedBigrams: mem.bigrams,
+                    learnedTrigrams: mem.trigrams,
+                    limit: 3
+                )
+            } else {
+                results = []
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.suggestionGen == gen else { return }
+                self.renderSuggestions(results, clipboardCandidate: clipText)
+            }
+        }
+    }
+
+    private func renderSuggestions(_ results: [String], clipboardCandidate: String?) {
+        if results.isEmpty, let clipText = clipboardCandidate {
             let short = clipText.count > 18 ? String(clipText.prefix(18)) + "…" : clipText
             var cfg = pasteChipButton.configuration ?? UIButton.Configuration.tinted()
             cfg.attributedTitle = AttributedString(
@@ -666,19 +673,19 @@ final class KeyboardViewController: UIInputViewController {
     private func applySuggestion(_ suggestion: String) {
         haptics.keyTap()
         let lang = stateController.state.language
-        let (prevPrevWord, prevWord, currentWord) = extractContextWords(language: lang)
+        let (prevPrevWord, prevWord, currentWord) = Self.extractContextWords(from: cachedBeforeCursor, language: lang)
         if !currentWord.isEmpty {
-            for _ in 0..<currentWord.count { textDocumentProxy.deleteBackward() }
+            deleteLocalBackward(count: currentWord.count)
         }
         let inserted = suggestion + " "
-        textDocumentProxy.insertText(inserted)
+        insertLocalText(inserted)
         lastUndoInsertion = inserted
         lastAutoCorrection = nil
         updateUndoButton()
 
         learnedMemory.recordMultiWord(prevPrevWord: prevPrevWord, previousWord: prevWord, phrase: suggestion)
         learnedMemory.save()
-        refreshSuggestions()
+        scheduleSuggestionRefresh()
     }
 
     private func readClipboardCandidate() -> String? {
@@ -693,8 +700,11 @@ final class KeyboardViewController: UIInputViewController {
         return nil
     }
 
-    private func extractContextWords(language: KeyboardLanguage) -> (prevPrev: String?, prev: String?, current: String) {
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+    private func extractContextWords(from before: String, language: KeyboardLanguage) -> (prevPrev: String?, prev: String?, current: String) {
+        Self.extractContextWords(from: before, language: language)
+    }
+
+    private static func extractContextWords(from before: String, language: KeyboardLanguage) -> (prevPrev: String?, prev: String?, current: String) {
         guard !before.isEmpty else { return (nil, nil, "") }
 
         var idx = before.endIndex
@@ -735,34 +745,34 @@ final class KeyboardViewController: UIInputViewController {
         haptics.keyTap()
         isShowingHelp.toggle()
         helpPanel.isHidden = !isShowingHelp
-        keysContainer.isHidden = isShowingHelp
+        canvasView.isHidden = isShowingHelp
+        if isShowingHelp {
+            canvasView.resetTouches()
+        }
         heightConstraint?.constant = isShowingHelp ? standardKeyboardHeight : (stateController.state.panel == .numbers ? numberPadHeight : standardKeyboardHeight)
     }
 
     @objc private func handleUndoTap() {
         guard let last = lastUndoInsertion, !last.isEmpty else { return }
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        if before.hasSuffix(last) {
+        if cachedBeforeCursor.hasSuffix(last) {
             haptics.keyTap()
-            for _ in 0..<last.count {
-                textDocumentProxy.deleteBackward()
-            }
+            deleteLocalBackward(count: last.count)
         }
         lastUndoInsertion = nil
         updateUndoButton()
-        refreshSuggestions()
+        scheduleSuggestionRefresh()
     }
 
     @objc private func handleSmartPasteTap() {
         guard let text = readClipboardCandidate(), !text.isEmpty else { return }
         haptics.keyTap()
         let toInsert = text + " "
-        textDocumentProxy.insertText(toInsert)
+        insertLocalText(toInsert)
         lastUndoInsertion = toInsert
         updateUndoButton()
         SharedConstants.sharedDefaults?.removeObject(forKey: SharedConstants.Keys.pendingTranscript)
         SharedConstants.sharedDefaults?.synchronize()
-        refreshSuggestions()
+        scheduleSuggestionRefresh()
     }
 
     @objc private func handleMicTap() {
@@ -788,7 +798,7 @@ final class KeyboardViewController: UIInputViewController {
         }
 
         let inserted = pending + " "
-        textDocumentProxy.insertText(inserted)
+        insertLocalText(inserted)
         lastUndoInsertion = inserted
         updateUndoButton()
         defaults.removeObject(forKey: SharedConstants.Keys.pendingTranscript)
@@ -802,8 +812,8 @@ final class KeyboardViewController: UIInputViewController {
         switch kType {
         case .numberPad, .phonePad, .decimalPad, .numbersAndPunctuation, .asciiCapableNumberPad:
             hint = .numeric
-        case .emailAddress, .URL, .asciiCapable, .twitter, .webSearch:
-            hint = kType == .webSearch ? .normal : .emailOrURL
+        case .emailAddress, .URL, .asciiCapable, .twitter:
+            hint = .emailOrURL
         default:
             hint = .normal
         }
@@ -820,18 +830,5 @@ final class KeyboardViewController: UIInputViewController {
             responder = current.next
         }
         extensionContext?.open(url, completionHandler: nil)
-    }
-}
-
-private final class KeyButton: UIButton {
-    let spec: KeySpec
-
-    init(spec: KeySpec) {
-        self.spec = spec
-        super.init(frame: .zero)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
     }
 }

@@ -177,6 +177,8 @@ final class TinyASREngine: ObservableObject {
     @Published var vibrationEnabled: Bool = SharedConstants.defaultVibrationEnabled
     @Published var vibrationIntensity: Int = SharedConstants.defaultVibrationIntensity
     @Published var autoCorrectEnabled: Bool = SharedConstants.defaultAutoCorrectEnabled
+    @Published var doubleSpacePeriodEnabled: Bool = SharedConstants.defaultDoubleSpacePeriodEnabled
+    @Published var soundClickEnabled: Bool = SharedConstants.defaultSoundClickEnabled
     @Published var learnedWordCount: Int = 0
 
     private let audioEngine = AVAudioEngine()
@@ -218,6 +220,8 @@ final class TinyASREngine: ObservableObject {
         vibrationEnabled = SharedConstants.vibrationEnabled
         vibrationIntensity = SharedConstants.vibrationIntensity
         autoCorrectEnabled = SharedConstants.autoCorrectEnabled
+        doubleSpacePeriodEnabled = SharedConstants.doubleSpacePeriodEnabled
+        soundClickEnabled = SharedConstants.soundClickEnabled
         learnedWordCount = AvixLearnedMemory.load(from: defaults).words.count
     }
 
@@ -240,6 +244,16 @@ final class TinyASREngine: ObservableObject {
     func updateAutoCorrectEnabled(_ enabled: Bool) {
         autoCorrectEnabled = enabled
         SharedConstants.autoCorrectEnabled = enabled
+    }
+
+    func updateDoubleSpacePeriodEnabled(_ enabled: Bool) {
+        doubleSpacePeriodEnabled = enabled
+        SharedConstants.doubleSpacePeriodEnabled = enabled
+    }
+
+    func updateSoundClickEnabled(_ enabled: Bool) {
+        soundClickEnabled = enabled
+        SharedConstants.soundClickEnabled = enabled
     }
 
     func clearLearnedMemory() {

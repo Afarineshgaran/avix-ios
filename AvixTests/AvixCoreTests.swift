@@ -126,4 +126,112 @@ final class AvixCoreTests: XCTestCase {
         )
         XCTAssertEqual(fromTri.first, "محسن")
     }
+
+    // MARK: - Native iOS UX Helpers & Multi-Option Alternates
+
+    func testAutoCapitalizationRules() {
+        XCTAssertTrue(KeyboardStateController.shouldAutoCapitalize(beforeCursor: "", language: .english))
+        XCTAssertTrue(KeyboardStateController.shouldAutoCapitalize(beforeCursor: "Hello. ", language: .english))
+        XCTAssertTrue(KeyboardStateController.shouldAutoCapitalize(beforeCursor: "Wait! ", language: .english))
+        XCTAssertTrue(KeyboardStateController.shouldAutoCapitalize(beforeCursor: "Line1\n", language: .english))
+        XCTAssertFalse(KeyboardStateController.shouldAutoCapitalize(beforeCursor: "Hello ", language: .english))
+        XCTAssertFalse(KeyboardStateController.shouldAutoCapitalize(beforeCursor: "", language: .persian))
+
+        let ctrl = KeyboardStateController(initialLanguage: .english)
+        ctrl.setShiftOnceIfAutoCap()
+        XCTAssertEqual(ctrl.state.shiftState, .once)
+    }
+
+    func testDoubleSpacePeriodRules() {
+        XCTAssertTrue(KeyboardStateController.shouldInsertDoubleSpacePeriod(beforeCursor: "Hello ", timeDeltaMs: 250, enabled: true))
+        XCTAssertFalse(KeyboardStateController.shouldInsertDoubleSpacePeriod(beforeCursor: "Hello ", timeDeltaMs: 600, enabled: true))
+        XCTAssertFalse(KeyboardStateController.shouldInsertDoubleSpacePeriod(beforeCursor: "Hello. ", timeDeltaMs: 200, enabled: true))
+        XCTAssertFalse(KeyboardStateController.shouldInsertDoubleSpacePeriod(beforeCursor: "  ", timeDeltaMs: 200, enabled: true))
+        XCTAssertFalse(KeyboardStateController.shouldInsertDoubleSpacePeriod(beforeCursor: "Hello ", timeDeltaMs: 200, enabled: false))
+    }
+
+    func testLayoutsMultiOptionAltsAndLanguageLabel() {
+        let faRows = KeyboardLayouts.rows(for: KeyboardUiState(language: .persian, panel: .letters), showLanguageLabel: true)
+        let alef = faRows.flatMap { $0 }.first { $0.label == "ا" }
+        XCTAssertEqual(alef?.altTexts, ["آ", "أ", "إ"])
+
+        let faSwitch = faRows.flatMap { $0 }.first { $0.action == .switchLanguage }
+        XCTAssertEqual(faSwitch?.label, "EN")
+        XCTAssertNil(faSwitch?.iconType)
+
+        let enRows = KeyboardLayouts.rows(for: KeyboardUiState(language: .english, panel: .letters), showLanguageLabel: true)
+        let enSwitch = enRows.flatMap { $0 }.first { $0.action == .switchLanguage }
+        XCTAssertEqual(enSwitch?.label, "فا")
+
+        let faGlobeRows = KeyboardLayouts.rows(for: KeyboardUiState(language: .persian, panel: .letters), showLanguageLabel: false)
+        let globe = faGlobeRows.flatMap { $0 }.first { $0.action == .switchLanguage }
+        XCTAssertEqual(globe?.iconType, .globe)
+    }
+
+    // MARK: - KeyboardLayoutGeometry
+
+    func testGeometryZeroDeadZonesAndNumberRowWeight() {
+        let state = KeyboardUiState(language: .persian, panel: .letters)
+        let rows = KeyboardLayouts.rows(for: state)
+        let geo = KeyboardLayoutGeometry.compute(
+            rows: rows,
+            width: 390,
+            height: 226,
+            isNumberPad: false,
+            gapHStandard: 5.5,
+            gapHDense: 3.5,
+            gapV: 9.0,
+            gapVNumberRow: 7.0
+        )
+        XCTAssertFalse(geo.keys.isEmpty)
+
+        // Number row should be shorter than standard letter row (0.76 weight)
+        let numKey = geo.keys.first { $0.isNumberRow }!
+        let letterKey = geo.keys.first { $0.rowIndex == 1 }!
+        XCTAssertLessThan(numKey.visualRect.height, letterKey.visualRect.height)
+
+        // Dense row (>= 11 keys) uses dense horizontal gap
+        let row1Keys = geo.keys.filter { $0.rowIndex == 1 }
+        XCTAssertGreaterThanOrEqual(row1Keys.count, 11)
+        let hGap = row1Keys[1].visualRect.left - row1Keys[0].visualRect.right
+        XCTAssertEqual(hGap, 3.5, accuracy: 0.01)
+
+        // Zero dead zones on dense grid sample across entire surface
+        for y in stride(from: 0.0, through: 226.0, by: 10.0) {
+            for x in stride(from: 0.0, through: 390.0, by: 10.0) {
+                XCTAssertNotNil(geo.findKey(atX: x, y: y), "Dead zone at (\(x), \(y))")
+            }
+        }
+
+        // Midpoint between two adjacent keys resolves unambiguously
+        let midX = (row1Keys[0].visualRect.right + row1Keys[1].visualRect.left) * 0.5
+        let midY = row1Keys[0].visualRect.centerY
+        XCTAssertEqual(geo.findKey(atX: midX - 0.1, y: midY)?.colIndex, row1Keys[0].colIndex)
+        XCTAssertEqual(geo.findKey(atX: midX + 0.1, y: midY)?.colIndex, row1Keys[1].colIndex)
+
+        // Outer margins fall back cleanly to nearest edge key
+        XCTAssertEqual(geo.findKey(atX: -5, y: midY)?.colIndex, row1Keys.first?.colIndex)
+        XCTAssertEqual(geo.findKey(atX: 400, y: midY)?.colIndex, row1Keys.last?.colIndex)
+    }
+
+    func testGeometrySkipsSpacersOnEnglishMiddleRow() {
+        let state = KeyboardUiState(language: .english, panel: .letters)
+        let rows = KeyboardLayouts.rows(for: state)
+        let geo = KeyboardLayoutGeometry.compute(
+            rows: rows,
+            width: 390,
+            height: 226,
+            isNumberPad: false,
+            gapHStandard: 5.5,
+            gapHDense: 3.5,
+            gapV: 9.0,
+            gapVNumberRow: 7.0
+        )
+        XCTAssertFalse(geo.keys.contains { $0.spec.action == .spacer })
+        let row2 = geo.keys.filter { $0.rowIndex == 2 }
+        XCTAssertEqual(row2.count, 9) // a..l
+        XCTAssertGreaterThan(row2.first!.visualRect.left, 5.0)
+        XCTAssertEqual(row2.first!.touchRect.left, 0.0, accuracy: 0.001)
+        XCTAssertEqual(row2.last!.touchRect.right, 390.0, accuracy: 0.001)
+    }
 }

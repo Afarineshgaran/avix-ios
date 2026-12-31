@@ -11,6 +11,13 @@ enum KeyboardLanguage: String {
         }
     }
 
+    var switchLabel: String {
+        switch self {
+        case .persian: return "EN"
+        case .english: return "فا"
+        }
+    }
+
     static func fromCode(_ code: String?) -> KeyboardLanguage {
         code == "en" ? .english : .persian
     }
@@ -28,6 +35,40 @@ enum KeyboardPanel: Equatable {
     case symbols2
     case numbers
     case voice
+}
+
+enum ReturnKeyStyle: Equatable {
+    case `default`
+    case search
+    case send
+    case go
+    case next
+    case done
+
+    var isAccentBlue: Bool {
+        switch self {
+        case .search, .send, .go, .done:
+            return true
+        case .default, .next:
+            return false
+        }
+    }
+
+    func title(for language: KeyboardLanguage) -> String? {
+        switch (self, language) {
+        case (.default, _): return nil
+        case (.search, .persian): return "جستجو"
+        case (.search, .english): return "Search"
+        case (.send, .persian): return "ارسال"
+        case (.send, .english): return "Send"
+        case (.go, .persian): return "برو"
+        case (.go, .english): return "Go"
+        case (.next, .persian): return "بعدی"
+        case (.next, .english): return "Next"
+        case (.done, .persian): return "تأیید"
+        case (.done, .english): return "Done"
+        }
+    }
 }
 
 enum KeyIcon: Equatable {
@@ -58,10 +99,12 @@ struct KeySpec: Equatable {
     let action: KeyAction
     let weight: Double
     let isAltStyle: Bool
-    let altText: String?
+    let altTexts: [String]
     let hint: String?
     let isolateLtr: Bool
     let iconType: KeyIcon?
+
+    var altText: String? { altTexts.first }
 
     init(
         label: String,
@@ -69,6 +112,7 @@ struct KeySpec: Equatable {
         weight: Double = 1.0,
         isAltStyle: Bool = false,
         altText: String? = nil,
+        altTexts: [String]? = nil,
         hint: String? = nil,
         isolateLtr: Bool = false,
         iconType: KeyIcon? = nil
@@ -77,18 +121,24 @@ struct KeySpec: Equatable {
         self.action = action
         self.weight = weight
         self.isAltStyle = isAltStyle
-        self.altText = altText
+        if let altTexts {
+            self.altTexts = altTexts
+        } else if let altText, !altText.isEmpty {
+            self.altTexts = [altText]
+        } else {
+            self.altTexts = []
+        }
         self.hint = hint
         self.isolateLtr = isolateLtr
         self.iconType = iconType
     }
 }
 
-/// Samsung-inspired bilingual keyboard layout definitions:
+/// Native-iOS/Samsung-inspired bilingual keyboard layout definitions:
 /// - Persian standard mobile layout with permanent Persian number row
 /// - English QWERTY layout with permanent Latin number row
 /// - Symbols pages 1/2 and dedicated numeric pad
-/// - Subtle long-press alt characters on common keys
+/// - Multi-option long-press alternates for common Persian & punctuation keys
 enum KeyboardLayouts {
     private static let persianDigits = ["۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹", "۰"]
     private static let latinDigits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
@@ -99,16 +149,25 @@ enum KeyboardLayouts {
         weight: Double = 1.0,
         isAltStyle: Bool = false,
         altText: String? = nil,
+        altTexts: [String]? = nil,
         hint: String? = nil,
         isolateLtr: Bool = false
     ) -> KeySpec {
-        KeySpec(
+        let resolvedAlts: [String]
+        if let altTexts {
+            resolvedAlts = altTexts
+        } else if let altText, !altText.isEmpty {
+            resolvedAlts = [altText]
+        } else {
+            resolvedAlts = []
+        }
+        return KeySpec(
             label: label,
             action: .text(value ?? label),
             weight: weight,
             isAltStyle: isAltStyle,
-            altText: altText,
-            hint: hint ?? altText,
+            altTexts: resolvedAlts,
+            hint: hint ?? resolvedAlts.first,
             isolateLtr: isolateLtr
         )
     }
@@ -130,8 +189,11 @@ enum KeyboardLayouts {
         KeySpec(label: "", action: .backspace, weight: weight, isAltStyle: true, iconType: .backspace)
     }
 
-    private static func globeKey(weight: Double) -> KeySpec {
-        KeySpec(label: "", action: .switchLanguage, weight: weight, isAltStyle: true, iconType: .globe)
+    private static func languageKey(language: KeyboardLanguage, weight: Double, showLanguageLabel: Bool) -> KeySpec {
+        if showLanguageLabel {
+            return KeySpec(label: language.switchLabel, action: .switchLanguage, weight: weight, isAltStyle: true, iconType: nil)
+        }
+        return KeySpec(label: "", action: .switchLanguage, weight: weight, isAltStyle: true, iconType: .globe)
     }
 
     private static func enterKey(weight: Double) -> KeySpec {
@@ -142,17 +204,17 @@ enum KeyboardLayouts {
         KeySpec(label: "", action: .spacer, weight: weight)
     }
 
-    static func rows(for state: KeyboardUiState) -> [[KeySpec]] {
+    static func rows(for state: KeyboardUiState, showLanguageLabel: Bool = true) -> [[KeySpec]] {
         switch state.panel {
         case .letters:
             switch state.language {
-            case .persian: return persianRows(shiftState: state.shiftState)
-            case .english: return englishRows(shiftState: state.shiftState)
+            case .persian: return persianRows(shiftState: state.shiftState, showLanguageLabel: showLanguageLabel)
+            case .english: return englishRows(shiftState: state.shiftState, showLanguageLabel: showLanguageLabel)
             }
         case .symbols1:
-            return symbols1Rows(language: state.language)
+            return symbols1Rows(language: state.language, showLanguageLabel: showLanguageLabel)
         case .symbols2:
-            return symbols2Rows(language: state.language)
+            return symbols2Rows(language: state.language, showLanguageLabel: showLanguageLabel)
         case .numbers:
             return numberPadRows(language: state.language)
         case .voice:
@@ -171,36 +233,38 @@ enum KeyboardLayouts {
         latinDigits.enumerated().map { digitKey($1, alt: usePersianAlt ? persianDigits[$0] : nil) }
     }
 
-    private static func persianBottomRow() -> [KeySpec] {
+    private static func persianBottomRow(showLanguageLabel: Bool) -> [KeySpec] {
         [
             KeySpec(label: "۱۲۳", action: .toggleSymbols, weight: 1.35, isAltStyle: true),
-            globeKey(weight: 1.05),
-            textKey("،", weight: 0.9, altText: "؛"),
+            languageKey(language: .persian, weight: 1.05, showLanguageLabel: showLanguageLabel),
+            textKey("،", weight: 0.9, altTexts: ["؛", ":"], hint: "؛"),
             KeySpec(label: KeyboardLanguage.persian.spaceLabel, action: .space, weight: 3.2),
             KeySpec(label: "نیم‌", action: .zwnj, weight: 1.0, isAltStyle: true),
-            textKey(".", weight: 0.9, altText: "؟"),
+            textKey(".", weight: 0.9, altTexts: ["؟", "!", "،", "؛"], hint: "؟"),
             enterKey(weight: 1.5)
         ]
     }
 
     private static func englishBottomRow(
+        language: KeyboardLanguage,
+        showLanguageLabel: Bool,
         symbolsLabel: String = "!#1",
-        spaceLabel: String = KeyboardLanguage.english.spaceLabel,
+        spaceLabel: String? = nil,
         comma: String = ",",
-        commaAlt: String = ";",
-        dotAlt: String = "?"
+        commaAlts: [String] = [";", ":"],
+        dotAlts: [String] = ["?", "!", ",", ";"]
     ) -> [KeySpec] {
         [
             KeySpec(label: symbolsLabel, action: .toggleSymbols, weight: 1.35, isAltStyle: true),
-            globeKey(weight: 1.05),
-            textKey(comma, weight: 0.95, altText: commaAlt),
-            KeySpec(label: spaceLabel, action: .space, weight: 4.0),
-            textKey(".", weight: 0.95, altText: dotAlt),
+            languageKey(language: language, weight: 1.05, showLanguageLabel: showLanguageLabel),
+            textKey(comma, weight: 0.95, altTexts: commaAlts, hint: commaAlts.first),
+            KeySpec(label: spaceLabel ?? language.spaceLabel, action: .space, weight: 4.0),
+            textKey(".", weight: 0.95, altTexts: dotAlts, hint: dotAlts.first),
             enterKey(weight: 1.7)
         ]
     }
 
-    private static func persianRows(shiftState: ShiftState) -> [[KeySpec]] {
+    private static func persianRows(shiftState: ShiftState, showLanguageLabel: Bool) -> [[KeySpec]] {
         if shiftState != .off {
             return [
                 persianNumberRow(useLatin: true),
@@ -227,7 +291,7 @@ enum KeyboardLayouts {
                     textKey("-"), textKey("_"), textKey("+"),
                     backspaceKey(weight: 1.35)
                 ],
-                persianBottomRow()
+                persianBottomRow(showLanguageLabel: showLanguageLabel)
             ]
         }
 
@@ -235,59 +299,59 @@ enum KeyboardLayouts {
             persianNumberRow(useLatin: false),
             [
                 textKey("ض"), textKey("ص"), textKey("ث"), textKey("ق"),
-                textKey("ف"), textKey("غ"), textKey("ع", altText: "أ"),
-                textKey("ه", altText: "ة"), textKey("خ"), textKey("ح"),
+                textKey("ف"), textKey("غ"), textKey("ع", altTexts: ["أ"]),
+                textKey("ه", altTexts: ["ة", "ۀ"]), textKey("خ"), textKey("ح"),
                 textKey("ج"), textKey("چ")
             ],
             [
-                textKey("ش"), textKey("س"), textKey("ی", altText: "ئ"),
-                textKey("ب"), textKey("ل"), textKey("ا", altText: "آ"),
+                textKey("ش"), textKey("س"), textKey("ی", altTexts: ["ئ", "ي"]),
+                textKey("ب"), textKey("ل"), textKey("ا", altTexts: ["آ", "أ", "إ"]),
                 textKey("ت"), textKey("ن"), textKey("م"),
-                textKey("ک", altText: "ء"), textKey("گ")
+                textKey("ک", altTexts: ["ء", "ك"]), textKey("گ")
             ],
             [
                 shiftKey(shiftState, weight: 1.35),
                 textKey("ظ"), textKey("ط"), textKey("ز"), textKey("ر"),
                 textKey("ذ"), textKey("د"), textKey("پ"),
-                textKey("و", altText: "ؤ"), textKey("ژ"),
+                textKey("و", altTexts: ["ؤ"]), textKey("ژ"),
                 backspaceKey(weight: 1.35)
             ],
-            persianBottomRow()
+            persianBottomRow(showLanguageLabel: showLanguageLabel)
         ]
     }
 
-    private static func englishRows(shiftState: ShiftState) -> [[KeySpec]] {
+    private static func englishRows(shiftState: ShiftState, showLanguageLabel: Bool) -> [[KeySpec]] {
         let upper = shiftState != .off
-        func letter(_ ch: String, _ alt: String? = nil) -> KeySpec {
+        func letter(_ ch: String, _ alts: [String] = []) -> KeySpec {
             let shown = upper ? ch.uppercased() : ch
-            return textKey(shown, value: shown, altText: alt, hint: alt)
+            return textKey(shown, value: shown, altTexts: alts, hint: alts.first)
         }
 
         return [
             latinNumberRow(usePersianAlt: true),
             [
-                letter("q", "!"), letter("w", "@"), letter("e", "#"), letter("r", "$"),
-                letter("t", "%"), letter("y", "^"), letter("u", "&"), letter("i", "*"),
-                letter("o", "("), letter("p", ")")
+                letter("q", ["!"]), letter("w", ["@"]), letter("e", ["#", "é", "è"]), letter("r", ["$"]),
+                letter("t", ["%"]), letter("y", ["^"]), letter("u", ["&", "ü"]), letter("i", ["*"]),
+                letter("o", ["(", "ö"]), letter("p", [")"])
             ],
             [
                 spacer(weight: 0.45),
-                letter("a", "-"), letter("s", "_"), letter("d", "+"), letter("f", "="),
-                letter("g", "/"), letter("h", ";"), letter("j", ":"), letter("k", "\""),
-                letter("l", "'"),
+                letter("a", ["-", "á", "à"]), letter("s", ["_"]), letter("d", ["+"]), letter("f", ["="]),
+                letter("g", ["/"]), letter("h", [";"]), letter("j", [":"]), letter("k", ["\""]),
+                letter("l", ["'"]),
                 spacer(weight: 0.45)
             ],
             [
                 shiftKey(shiftState, weight: 1.45),
-                letter("z"), letter("x"), letter("c"), letter("v"),
-                letter("b"), letter("n"), letter("m", "?"),
+                letter("z"), letter("x"), letter("c", ["ç"]), letter("v"),
+                letter("b"), letter("n", ["ñ"]), letter("m", ["?"]),
                 backspaceKey(weight: 1.45)
             ],
-            englishBottomRow()
+            englishBottomRow(language: .english, showLanguageLabel: showLanguageLabel)
         ]
     }
 
-    private static func symbols1Rows(language: KeyboardLanguage) -> [[KeySpec]] {
+    private static func symbols1Rows(language: KeyboardLanguage, showLanguageLabel: Bool) -> [[KeySpec]] {
         let isFa = language == .persian
         let backLabel = isFa ? "ابج" : "ABC"
         let numberRow = isFa ? persianNumberRow(useLatin: false) : latinNumberRow(usePersianAlt: true)
@@ -308,8 +372,8 @@ enum KeyboardLayouts {
             backspaceKey(weight: 1.45)
         ]
         let bottom = isFa
-            ? englishBottomRow(symbolsLabel: backLabel, spaceLabel: language.spaceLabel, comma: "،", commaAlt: "؛", dotAlt: "؟")
-            : englishBottomRow(symbolsLabel: backLabel, spaceLabel: language.spaceLabel)
+            ? englishBottomRow(language: language, showLanguageLabel: showLanguageLabel, symbolsLabel: backLabel, comma: "،", commaAlts: ["؛", ":"], dotAlts: ["؟", "!", "،", "؛"])
+            : englishBottomRow(language: language, showLanguageLabel: showLanguageLabel, symbolsLabel: backLabel)
 
         return [
             numberRow,
@@ -324,13 +388,13 @@ enum KeyboardLayouts {
         ]
     }
 
-    private static func symbols2Rows(language: KeyboardLanguage) -> [[KeySpec]] {
+    private static func symbols2Rows(language: KeyboardLanguage, showLanguageLabel: Bool) -> [[KeySpec]] {
         let isFa = language == .persian
         let backLabel = isFa ? "ابج" : "ABC"
         let numberRow = isFa ? persianNumberRow(useLatin: true) : latinNumberRow(usePersianAlt: false)
         let bottom = isFa
-            ? englishBottomRow(symbolsLabel: backLabel, spaceLabel: language.spaceLabel, comma: "،", commaAlt: "؛", dotAlt: "؟")
-            : englishBottomRow(symbolsLabel: backLabel, spaceLabel: language.spaceLabel)
+            ? englishBottomRow(language: language, showLanguageLabel: showLanguageLabel, symbolsLabel: backLabel, comma: "،", commaAlts: ["؛", ":"], dotAlts: ["؟", "!", "،", "؛"])
+            : englishBottomRow(language: language, showLanguageLabel: showLanguageLabel, symbolsLabel: backLabel)
 
         return [
             numberRow,
