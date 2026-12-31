@@ -222,7 +222,7 @@ final class TinyASREngine: ObservableObject {
         autoCorrectEnabled = SharedConstants.autoCorrectEnabled
         doubleSpacePeriodEnabled = SharedConstants.doubleSpacePeriodEnabled
         soundClickEnabled = SharedConstants.soundClickEnabled
-        learnedWordCount = AvixLearnedMemory.load(from: defaults).words.count
+        learnedWordCount = PersonalLmDatabase.shared.wordCount()
     }
 
     func updateVoiceCommandsEnabled(_ enabled: Bool) {
@@ -257,6 +257,7 @@ final class TinyASREngine: ObservableObject {
     }
 
     func clearLearnedMemory() {
+        PersonalLmDatabase.shared.clearAll()
         AvixLearnedMemory.clear()
         learnedWordCount = 0
     }
@@ -577,10 +578,9 @@ final class TinyASREngine: ObservableObject {
             launchedFromKeyboard = false
             saveForKeyboard(cleaned, addToHistory: true, autoInsert: fromKeyboard)
             UIPasteboard.general.string = cleaned
-            var mem = AvixLearnedMemory.load()
-            mem.recordMultiWord(phrase: cleaned)
-            mem.save()
-            learnedWordCount = mem.words.count
+            PersonalLmDatabase.shared.recordMultiWord(phrase: cleaned)
+            PersonalLmDatabase.shared.flush()
+            learnedWordCount = PersonalLmDatabase.shared.wordCount()
 
             if fromKeyboard {
                 readyToReturnToHostApp = true

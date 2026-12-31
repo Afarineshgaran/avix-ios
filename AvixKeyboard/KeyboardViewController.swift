@@ -13,6 +13,7 @@ final class KeyboardViewController: UIInputViewController {
     private let suggestionQueue = DispatchQueue(label: "app.ohid.avix.suggestions", qos: .userInitiated)
     private var suggestionGen: UInt64 = 0
 
+    private let lmDB = PersonalLmDatabase.shared
     private var learnedMemory = AvixLearnedMemory()
     private var lastAutoCorrection: (original: String, corrected: String, trailing: String)?
     private var lastUndoInsertion: String?
@@ -44,7 +45,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        learnedMemory = AvixLearnedMemory.load()
+        learnedMemory = lmDB.snapshotMemory()
         setupRootUI()
         wireCanvasCallbacks()
         updateBackgroundColor()
@@ -57,7 +58,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        learnedMemory = AvixLearnedMemory.load()
+        learnedMemory = lmDB.snapshotMemory()
         haptics.prepare()
         updateBackgroundColor()
         syncBeforeCursorFromProxy()
@@ -66,6 +67,11 @@ final class KeyboardViewController: UIInputViewController {
         applyAutoCapitalizationIfNeeded()
         pushStateToCanvas()
         scheduleSuggestionRefresh()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        lmDB.flush()
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -446,7 +452,10 @@ final class KeyboardViewController: UIInputViewController {
                         language: lang,
                         customReplacements: SharedConstants.customReplacements,
                         learnedWords: learnedMemory.words,
-                        limit: 3
+                        limit: 3,
+                        isSuppressed: { [weak self] typed, cand in
+                            self?.lmDB.isSuppressed(original: typed, corrected: cand) ?? false
+                        }
                     )
                     if let target = res.autoCorrectTarget, target != currentWord {
                         deleteLocalBackward(count: currentWord.count)
@@ -457,8 +466,8 @@ final class KeyboardViewController: UIInputViewController {
                 }
             }
 
-            learnedMemory.recordTransition(prevPrevWord: prevPrevWord, previousWord: prevWord, currentWord: currentWord)
-            learnedMemory.save()
+            lmDB.recordTransition(prevPrevWord: prevPrevWord, previousWord: prevWord, currentWord: currentWord)
+            learnedMemory = lmDB.snapshotMemory()
         }
 
         if !didAutoCorrect {
@@ -525,7 +534,11 @@ final class KeyboardViewController: UIInputViewController {
             let suffix = revert.corrected + revert.trailing
             if cachedBeforeCursor.hasSuffix(suffix) {
                 deleteLocalBackward(count: suffix.count)
-                insertLocalText(revert.original == "  " ? " " : revert.original + revert.trailing)
+                let restoredOriginal = revert.original == "  " ? " " : revert.original
+                insertLocalText(restoredOriginal + revert.trailing)
+                if revert.original != "  " {
+                    lmDB.recordRevert(original: revert.original, corrected: revert.corrected)
+                }
                 lastAutoCorrection = nil
                 applyAutoCapitalizationIfNeeded()
                 pushStateToCanvas()
@@ -586,6 +599,12 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: - Async Off-Main-Thread Suggestions
 
+    private enum ClipboardChipState {
+        case none
+        case pendingTranscript(String)
+        case hasPasteboardStrings
+    }
+
     private func scheduleSuggestionRefresh() {
         suggestionGen &+= 1
         let gen = suggestionGen
@@ -593,7 +612,7 @@ final class KeyboardViewController: UIInputViewController {
         let before = cachedBeforeCursor
         let custom = SharedConstants.customReplacements
         let mem = learnedMemory
-        let clipText = readClipboardCandidate()
+        let clipboardState = readClipboardChipState()
         let engine = suggestionEngine
 
         suggestionQueue.async { [weak self] in
@@ -623,22 +642,32 @@ final class KeyboardViewController: UIInputViewController {
 
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.suggestionGen == gen else { return }
-                self.renderSuggestions(results, clipboardCandidate: clipText)
+                self.renderSuggestions(results, clipboardState: clipboardState)
             }
         }
     }
 
-    private func renderSuggestions(_ results: [String], clipboardCandidate: String?) {
-        if results.isEmpty, let clipText = clipboardCandidate {
-            let short = clipText.count > 18 ? String(clipText.prefix(18)) + "…" : clipText
-            var cfg = pasteChipButton.configuration ?? UIButton.Configuration.tinted()
-            cfg.attributedTitle = AttributedString(
-                NSAttributedString(string: short, attributes: [.font: AvixFont.uiFont(size: 12, weight: .medium)])
-            )
-            pasteChipButton.configuration = cfg
-            pasteChipButton.isHidden = false
-            suggestionStack.isHidden = true
-            return
+    private func renderSuggestions(_ results: [String], clipboardState: ClipboardChipState) {
+        if results.isEmpty {
+            let chipTitle: String?
+            switch clipboardState {
+            case .pendingTranscript(let text):
+                chipTitle = text.count > 18 ? String(text.prefix(18)) + "…" : text
+            case .hasPasteboardStrings:
+                chipTitle = "پیست"
+            case .none:
+                chipTitle = nil
+            }
+            if let chipTitle {
+                var cfg = pasteChipButton.configuration ?? UIButton.Configuration.tinted()
+                cfg.attributedTitle = AttributedString(
+                    NSAttributedString(string: chipTitle, attributes: [.font: AvixFont.uiFont(size: 12, weight: .medium)])
+                )
+                pasteChipButton.configuration = cfg
+                pasteChipButton.isHidden = false
+                suggestionStack.isHidden = true
+                return
+            }
         }
 
         pasteChipButton.isHidden = true
@@ -683,21 +712,21 @@ final class KeyboardViewController: UIInputViewController {
         lastAutoCorrection = nil
         updateUndoButton()
 
-        learnedMemory.recordMultiWord(prevPrevWord: prevPrevWord, previousWord: prevWord, phrase: suggestion)
-        learnedMemory.save()
+        lmDB.recordMultiWord(prevPrevWord: prevPrevWord, previousWord: prevWord, phrase: suggestion)
+        learnedMemory = lmDB.snapshotMemory()
         scheduleSuggestionRefresh()
     }
 
-    private func readClipboardCandidate() -> String? {
-        if let pending = SharedConstants.sharedDefaults?.string(forKey: SharedConstants.Keys.pendingTranscript),
-           !pending.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return pending
+    private func readClipboardChipState() -> ClipboardChipState {
+        if let pending = SharedConstants.sharedDefaults?.string(forKey: SharedConstants.Keys.pendingTranscript)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !pending.isEmpty {
+            return .pendingTranscript(pending)
         }
-        if let clip = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !clip.isEmpty {
-            return clip
+        if UIPasteboard.general.hasStrings {
+            return .hasPasteboardStrings
         }
-        return nil
+        return .none
     }
 
     private func extractContextWords(from before: String, language: KeyboardLanguage) -> (prevPrev: String?, prev: String?, current: String) {
@@ -764,7 +793,17 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func handleSmartPasteTap() {
-        guard let text = readClipboardCandidate(), !text.isEmpty else { return }
+        let pending = SharedConstants.sharedDefaults?
+            .string(forKey: SharedConstants.Keys.pendingTranscript)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let text: String?
+        if let pending, !pending.isEmpty {
+            text = pending
+        } else {
+            let clip = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines)
+            text = (clip?.isEmpty == false) ? clip : nil
+        }
+        guard let text, !text.isEmpty else { return }
         haptics.keyTap()
         let toInsert = text + " "
         insertLocalText(toInsert)

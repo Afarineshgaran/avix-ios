@@ -234,4 +234,98 @@ final class AvixCoreTests: XCTestCase {
         XCTAssertEqual(row2.first!.touchRect.left, 0.0, accuracy: 0.001)
         XCTAssertEqual(row2.last!.touchRect.right, 390.0, accuracy: 0.001)
     }
+
+    // MARK: - CompactTrieLexicon, CompactNgramModel & SpatialKeyProximity
+
+    func testCompactTrieLexiconRoundTripAndFuzzy() throws {
+        let trie = CompactTrieLexicon.fromWords(["سلام", "سلامت", "سلامتی", "کتاب", "hello", "world", "the"])
+        let encoded = trie.toData()
+        let decoded = try CompactTrieLexicon.fromData(encoded)
+        XCTAssertEqual(decoded.wordCount, 7)
+        XCTAssertTrue(decoded.contains("سلام"))
+        XCTAssertEqual(decoded.rank(of: "کتاب"), 3)
+        XCTAssertEqual(decoded.prefixMatches(prefix: "سل", limit: 3).map(\.word), ["سلام", "سلامت", "سلامتی"])
+
+        let fuzzy = decoded.fuzzySearch(
+            target: "teh",
+            maxCost: 1.0,
+            substitutionCost: { SpatialKeyProximity.substitutionCostUTF16($0, $1, language: .english) },
+            limit: 3
+        )
+        XCTAssertEqual(fuzzy.first?.word, "the")
+        XCTAssertEqual(fuzzy.first?.cost ?? 99, 0.4, accuracy: 0.01)
+    }
+
+    func testCompactNgramModelRoundTripAndContinuations() throws {
+        let model = CompactNgramModel.fromSeedMap([
+            "سلام": ["خوبی", "دوست"],
+            "سلام من": ["محسن", "علی"]
+        ])
+        let data = try model.toData()
+        let decoded = try CompactNgramModel.fromData(data)
+        XCTAssertEqual(decoded.entryCount, 2)
+        let hits = decoded.continuations(after: "من", preceding: "سلام", limit: 4)
+        XCTAssertEqual(hits.first?.word, "محسن")
+    }
+
+    func testSpatialKeyProximityWeights() {
+        let near = SpatialKeyProximity.substitutionCost("e", "r", language: .english)
+        let far = SpatialKeyProximity.substitutionCost("q", "p", language: .english)
+        XCTAssertLessThan(near, far)
+        XCTAssertEqual(near, SpatialKeyProximity.nearSubstitutionCost, accuracy: 0.001)
+        XCTAssertEqual(far, SpatialKeyProximity.farSubstitutionCost, accuracy: 0.001)
+    }
+
+    func testPersianZwnjMorphologyFallback() {
+        let engine = WordSuggestionEngine(
+            faWords: ["خورم", "کتاب", "سریع", "زیبا"],
+            enWords: []
+        )
+        XCTAssertEqual(engine.findPersianZwnjMorphologyFix("میخورم"), "می\u{200C}خورم")
+        XCTAssertEqual(engine.findPersianZwnjMorphologyFix("کتابها"), "کتاب\u{200C}ها")
+        XCTAssertEqual(engine.findPersianZwnjMorphologyFix("سریعتر"), "سریع\u{200C}تر")
+    }
+
+    // MARK: - PersonalLmScorer & PersonalLmDatabase
+
+    func testPersonalLmScorerDecayBucketAndSuppression() {
+        let now: Int64 = 1_700_000_000_000
+        let decayed = PersonalLmScorer.decayedScore(score: 10.0, lastUpdatedMs: now - PersonalLmScorer.halfLifeMs, nowMs: now)
+        XCTAssertEqual(decayed, 5.0, accuracy: 0.01)
+
+        let combined = PersonalLmScorer.combinedContextScore(
+            defaultScore: 10.0,
+            defaultUpdatedMs: now,
+            bucketScore: 10.0,
+            bucketUpdatedMs: now,
+            activeBucket: .casual,
+            nowMs: now
+        )
+        XCTAssertEqual(combined, 10.0 + 10.0 * PersonalLmScorer.activeBucketMultiplier, accuracy: 0.01)
+
+        XCTAssertFalse(PersonalLmScorer.isSuppressed(revertCount: 1))
+        XCTAssertTrue(PersonalLmScorer.isSuppressed(revertCount: 2))
+    }
+
+    func testPersonalLmDatabaseTransitionsAndSuppression() {
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("avix_lm_test_\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+
+        let db = PersonalLmDatabase(url: tempURL)
+        db.recordMultiWord(phrase: "سلام من محسن رسولی")
+        XCTAssertGreaterThanOrEqual(db.wordCount(), 4)
+        db.flush()
+
+        let snap = db.snapshotMemory()
+        XCTAssertNotNil(snap.trigrams["سلام من"]?["محسن"])
+
+        db.recordRevert(original: "Teh", corrected: "The")
+        XCTAssertFalse(db.isSuppressed(original: "Teh", corrected: "The"))
+        db.recordRevert(original: "Teh", corrected: "The")
+        XCTAssertTrue(db.isSuppressed(original: "Teh", corrected: "The"))
+
+        db.clearAll()
+        XCTAssertEqual(db.wordCount(), 0)
+    }
 }

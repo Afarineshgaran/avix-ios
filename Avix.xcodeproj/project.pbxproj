@@ -7,45 +7,66 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0234825780DDE549F3AC9575 /* CompactNgramModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37A42CE7C789DED453B7C1E /* CompactNgramModel.swift */; };
 		05737C7AD9FBCDE85C824A2C /* AvixKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 54E824CFAA009BE49C2D8729 /* AvixKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		12319BF7A62F960EEE0F2F4F /* AvixApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250C9F0A43A5683D5F32C595 /* AvixApp.swift */; };
 		133D38356923F72FDDAF9EC2 /* PersianTextNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9188BD287883E7DC5A36547 /* PersianTextNormalizer.swift */; };
+		14E412659DEC7FF5941FDB2F /* SpatialKeyProximity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8AABA1DC1140CDF27957779 /* SpatialKeyProximity.swift */; };
 		16623EE0BE7DF54F6B26A54B /* fa.tzf in Resources */ = {isa = PBXBuildFile; fileRef = A97DBA5334EB64EF39BFF0D8 /* fa.tzf */; };
 		18C7ECB403F04559DEBD3346 /* PersianVoiceCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2406E0E8C79B3586474F618 /* PersianVoiceCommands.swift */; };
+		19E4303485256129B099425B /* PersonalLmDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B656A5FD181231F1DE2B14D /* PersonalLmDatabase.swift */; };
 		229E6913FC5AC1A6875905A1 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1BC1B8BDB21BD3C0564D06 /* ContentView.swift */; };
+		31485EBE1EBEE56198FB0B2F /* CompactTrieLexicon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C0C9AC45B3D206604BC5810 /* CompactTrieLexicon.swift */; };
 		34D016E72A32089544E6E61F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E3B678AD25A61E47D5853DC3 /* Assets.xcassets */; };
+		392FF3A323C0DDC6E19772FA /* PersonalLmScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A88DE96AF3B47137AD37FE0 /* PersonalLmScorer.swift */; };
 		441C9FDB88CB0CCFE50F9B76 /* en_words.txt in Resources */ = {isa = PBXBuildFile; fileRef = 50469E7488E00E50298ECD9F /* en_words.txt */; };
 		46DF3DA57DFAAED00AFD2A72 /* SharedConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD75E9F44B25614D14346F6 /* SharedConstants.swift */; };
 		483A372164061FD263F1996E /* KeyboardStateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09EB1E1600ABBCDD0FE3C0B8 /* KeyboardStateController.swift */; };
 		49CAB73A7C1A1300B2CA1004 /* KeyboardCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 423CFE85105F30410EDB3EBF /* KeyboardCanvasView.swift */; };
+		4A4D7053D943ABB008616887 /* PersonalLmDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B656A5FD181231F1DE2B14D /* PersonalLmDatabase.swift */; };
 		4C026B325BB796176C93E3B8 /* KeyboardLayoutGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4EE5B76BA0C131469E1DF5A /* KeyboardLayoutGeometry.swift */; };
 		4D22AD9422B1AE8E224C102A /* next_words.txt in Resources */ = {isa = PBXBuildFile; fileRef = 84896423A1987985DBB742CC /* next_words.txt */; };
+		5292391A9F0219B8563E0887 /* PersonalLmScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A88DE96AF3B47137AD37FE0 /* PersonalLmScorer.swift */; };
 		54A167423E51F21FF2C9584A /* fa_words.txt in Resources */ = {isa = PBXBuildFile; fileRef = A1C73F9F37B4C7406DCBC485 /* fa_words.txt */; };
 		588BE14FE748F5AF20DBF00D /* next_words.txt in Resources */ = {isa = PBXBuildFile; fileRef = 84896423A1987985DBB742CC /* next_words.txt */; };
+		5B92B8F7BC56615E03F76E82 /* ngram_base.bin in Resources */ = {isa = PBXBuildFile; fileRef = 2F3D7E06DDF32D4089364E0E /* ngram_base.bin */; };
 		5F26857DA9EE65A957981F95 /* HapticFeedbackController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A749A0AF9117D69A923ED06D /* HapticFeedbackController.swift */; };
 		6AD5DC501FE9A6B923DBF0C3 /* Vazirmatn.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 36C01AC24870739F6BDF75DF /* Vazirmatn.ttf */; };
 		6BF46AB62CE60FF2D4831E62 /* KeyboardLayouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D80E1275BE51B40DF8339E5 /* KeyboardLayouts.swift */; };
 		6E796361C1236006E8D42D1B /* KeyboardLayouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D80E1275BE51B40DF8339E5 /* KeyboardLayouts.swift */; };
+		7259ADD709897FD3D6209E70 /* CompactTrieLexicon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C0C9AC45B3D206604BC5810 /* CompactTrieLexicon.swift */; };
+		7269BC887AF2BA0263AFE29A /* CompactNgramModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37A42CE7C789DED453B7C1E /* CompactNgramModel.swift */; };
+		7330546A655E8DB65322D9E4 /* ngram_base.bin in Resources */ = {isa = PBXBuildFile; fileRef = 2F3D7E06DDF32D4089364E0E /* ngram_base.bin */; };
 		739F7DEBFDEB0BB1FD92BBCF /* KeyboardStateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09EB1E1600ABBCDD0FE3C0B8 /* KeyboardStateController.swift */; };
+		744E43780874A9DFD8B54323 /* fa_lexicon.bin in Resources */ = {isa = PBXBuildFile; fileRef = 742F63EDBEB0F6EA7D3286A1 /* fa_lexicon.bin */; };
 		77C8A54AC8EFA7042E7F279D /* silero_vad.onnx in Resources */ = {isa = PBXBuildFile; fileRef = 94F0FA74E789798B600C5ACF /* silero_vad.onnx */; };
 		7A84670E2B38D02B6EE922C7 /* KeyPreviewOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 145C8D78E15DF690056C4042 /* KeyPreviewOverlayView.swift */; };
+		840678C09CB869C34A463EEF /* fa_lexicon.bin in Resources */ = {isa = PBXBuildFile; fileRef = 742F63EDBEB0F6EA7D3286A1 /* fa_lexicon.bin */; };
 		88DEF98AF1DC043A89CC1392 /* AvixFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE850F6C8ADE74B2187864F6 /* AvixFont.swift */; };
+		8B344DB3CC92FDB8BBDAB93D /* SpatialKeyProximity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8AABA1DC1140CDF27957779 /* SpatialKeyProximity.swift */; };
 		8E448B8382F85C1044B8380A /* WordSuggestionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CC2D59442B27EB771C824A /* WordSuggestionEngine.swift */; };
 		8EFBE1315CB4EE5BF461CE75 /* PersianTextNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9188BD287883E7DC5A36547 /* PersianTextNormalizer.swift */; };
+		911C77054DFDA37E65B84244 /* en_lexicon.bin in Resources */ = {isa = PBXBuildFile; fileRef = 85D5868726B9AA569C75CD95 /* en_lexicon.bin */; };
 		942A7C9C65CC6EC64F7582EA /* Vazirmatn.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 36C01AC24870739F6BDF75DF /* Vazirmatn.ttf */; };
 		990A677CA8342489A8547A3E /* PersianVoiceCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2406E0E8C79B3586474F618 /* PersianVoiceCommands.swift */; };
 		9B93E5C368356D0FB257D964 /* TinyASR.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D14CD3E2CE56A6DA633B3E9C /* TinyASR.xcframework */; };
+		9BAE03D56669729CA87728B0 /* PersonalLmDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B656A5FD181231F1DE2B14D /* PersonalLmDatabase.swift */; };
 		A24C9728795E0996AF6513F6 /* SharedConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD75E9F44B25614D14346F6 /* SharedConstants.swift */; };
+		A31E82E4D02DCCBD450BDEB8 /* en_lexicon.bin in Resources */ = {isa = PBXBuildFile; fileRef = 85D5868726B9AA569C75CD95 /* en_lexicon.bin */; };
 		A55EBD82B02AC73833E15949 /* en_words.txt in Resources */ = {isa = PBXBuildFile; fileRef = 50469E7488E00E50298ECD9F /* en_words.txt */; };
 		A611B1EF083305623F74A9B0 /* WordSuggestionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CC2D59442B27EB771C824A /* WordSuggestionEngine.swift */; };
 		A764DB0771154BF62BA561F7 /* KeyboardLayoutGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4EE5B76BA0C131469E1DF5A /* KeyboardLayoutGeometry.swift */; };
 		A8D93A6A150106F153F0059D /* PersianTextNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9188BD287883E7DC5A36547 /* PersianTextNormalizer.swift */; };
 		AE6BA47F48D245475BAA310C /* PersianVoiceCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2406E0E8C79B3586474F618 /* PersianVoiceCommands.swift */; };
 		B0626288DD42E0BDE2BE4B98 /* fa_words.txt in Resources */ = {isa = PBXBuildFile; fileRef = A1C73F9F37B4C7406DCBC485 /* fa_words.txt */; };
+		B2071CF987A53BE8EE596330 /* SpatialKeyProximity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8AABA1DC1140CDF27957779 /* SpatialKeyProximity.swift */; };
+		B8CF801C27A5DAA19C482A98 /* PersonalLmScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A88DE96AF3B47137AD37FE0 /* PersonalLmScorer.swift */; };
 		BEA3FB4BBDE3BB36F8378BA3 /* WordSuggestionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CC2D59442B27EB771C824A /* WordSuggestionEngine.swift */; };
 		C0DB35F36AAF88E42DA7B259 /* KeyboardStateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09EB1E1600ABBCDD0FE3C0B8 /* KeyboardStateController.swift */; };
 		C4FBF8F0B6BE7118E76DFFCA /* SharedConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD75E9F44B25614D14346F6 /* SharedConstants.swift */; };
 		C6953B99F9FE6FB06DCF04B6 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0805F7908F7C0FEB8DD5B9BB /* KeyboardViewController.swift */; };
+		C962B11B7E875B0C192B3D04 /* CompactNgramModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37A42CE7C789DED453B7C1E /* CompactNgramModel.swift */; };
+		CB0915E9F2041C26DA824FF5 /* CompactTrieLexicon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C0C9AC45B3D206604BC5810 /* CompactTrieLexicon.swift */; };
 		D789C29F97F96FDACE7D09BC /* AvixCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 166D2FF6DEB95CDDED17BF84 /* AvixCoreTests.swift */; };
 		E27EE27AF884FE93513754F5 /* KeyboardLayoutGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4EE5B76BA0C131469E1DF5A /* KeyboardLayoutGeometry.swift */; };
 		E2ED28ABC41C520BA6E47941 /* KeyboardLayouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D80E1275BE51B40DF8339E5 /* KeyboardLayouts.swift */; };
@@ -81,17 +102,23 @@
 		0805F7908F7C0FEB8DD5B9BB /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		09EB1E1600ABBCDD0FE3C0B8 /* KeyboardStateController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardStateController.swift; sourceTree = "<group>"; };
 		0A1BC1B8BDB21BD3C0564D06 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		0A88DE96AF3B47137AD37FE0 /* PersonalLmScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalLmScorer.swift; sourceTree = "<group>"; };
+		0C0C9AC45B3D206604BC5810 /* CompactTrieLexicon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactTrieLexicon.swift; sourceTree = "<group>"; };
 		145C8D78E15DF690056C4042 /* KeyPreviewOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyPreviewOverlayView.swift; sourceTree = "<group>"; };
 		1490D1ED74340EF44902C1EA /* AvixKeyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AvixKeyboard.entitlements; sourceTree = "<group>"; };
 		166D2FF6DEB95CDDED17BF84 /* AvixCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvixCoreTests.swift; sourceTree = "<group>"; };
 		250C9F0A43A5683D5F32C595 /* AvixApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvixApp.swift; sourceTree = "<group>"; };
 		2E4DC24ECF27FD1D150B5A2C /* AvixApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AvixApp.entitlements; sourceTree = "<group>"; };
+		2F3D7E06DDF32D4089364E0E /* ngram_base.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = ngram_base.bin; sourceTree = "<group>"; };
 		36C01AC24870739F6BDF75DF /* Vazirmatn.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Vazirmatn.ttf; sourceTree = "<group>"; };
 		3778A10B97C3EAFB7EB8F460 /* TinyASREngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TinyASREngine.swift; sourceTree = "<group>"; };
 		423CFE85105F30410EDB3EBF /* KeyboardCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardCanvasView.swift; sourceTree = "<group>"; };
 		50469E7488E00E50298ECD9F /* en_words.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = en_words.txt; sourceTree = "<group>"; };
 		54E824CFAA009BE49C2D8729 /* AvixKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AvixKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6B656A5FD181231F1DE2B14D /* PersonalLmDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalLmDatabase.swift; sourceTree = "<group>"; };
+		742F63EDBEB0F6EA7D3286A1 /* fa_lexicon.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = fa_lexicon.bin; sourceTree = "<group>"; };
 		84896423A1987985DBB742CC /* next_words.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = next_words.txt; sourceTree = "<group>"; };
+		85D5868726B9AA569C75CD95 /* en_lexicon.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = en_lexicon.bin; sourceTree = "<group>"; };
 		94F0FA74E789798B600C5ACF /* silero_vad.onnx */ = {isa = PBXFileReference; path = silero_vad.onnx; sourceTree = "<group>"; };
 		9529D4E3E808CE9EF05417E2 /* AvixTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AvixTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9D80E1275BE51B40DF8339E5 /* KeyboardLayouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardLayouts.swift; sourceTree = "<group>"; };
@@ -100,8 +127,10 @@
 		A75BFA83107B45DC87C8150A /* AvixApp-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "AvixApp-Bridging-Header.h"; sourceTree = "<group>"; };
 		A97DBA5334EB64EF39BFF0D8 /* fa.tzf */ = {isa = PBXFileReference; path = fa.tzf; sourceTree = "<group>"; };
 		B62ABCB6DD5350B963789D3E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B8AABA1DC1140CDF27957779 /* SpatialKeyProximity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpatialKeyProximity.swift; sourceTree = "<group>"; };
 		B9188BD287883E7DC5A36547 /* PersianTextNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersianTextNormalizer.swift; sourceTree = "<group>"; };
 		BE850F6C8ADE74B2187864F6 /* AvixFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvixFont.swift; sourceTree = "<group>"; };
+		C37A42CE7C789DED453B7C1E /* CompactNgramModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactNgramModel.swift; sourceTree = "<group>"; };
 		CAA8B64A013045558F058F91 /* AvixApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AvixApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D14CD3E2CE56A6DA633B3E9C /* TinyASR.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = TinyASR.xcframework; path = Frameworks/TinyASR.xcframework; sourceTree = "<group>"; };
 		D2406E0E8C79B3586474F618 /* PersianVoiceCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersianVoiceCommands.swift; sourceTree = "<group>"; };
@@ -178,9 +207,12 @@
 		64D6DE73B0488EB71722BA5F /* Dict */ = {
 			isa = PBXGroup;
 			children = (
+				85D5868726B9AA569C75CD95 /* en_lexicon.bin */,
 				50469E7488E00E50298ECD9F /* en_words.txt */,
+				742F63EDBEB0F6EA7D3286A1 /* fa_lexicon.bin */,
 				A1C73F9F37B4C7406DCBC485 /* fa_words.txt */,
 				84896423A1987985DBB742CC /* next_words.txt */,
+				2F3D7E06DDF32D4089364E0E /* ngram_base.bin */,
 			);
 			path = Dict;
 			sourceTree = "<group>";
@@ -204,12 +236,17 @@
 			isa = PBXGroup;
 			children = (
 				BE850F6C8ADE74B2187864F6 /* AvixFont.swift */,
+				C37A42CE7C789DED453B7C1E /* CompactNgramModel.swift */,
+				0C0C9AC45B3D206604BC5810 /* CompactTrieLexicon.swift */,
 				D4EE5B76BA0C131469E1DF5A /* KeyboardLayoutGeometry.swift */,
 				9D80E1275BE51B40DF8339E5 /* KeyboardLayouts.swift */,
 				09EB1E1600ABBCDD0FE3C0B8 /* KeyboardStateController.swift */,
 				B9188BD287883E7DC5A36547 /* PersianTextNormalizer.swift */,
 				D2406E0E8C79B3586474F618 /* PersianVoiceCommands.swift */,
+				6B656A5FD181231F1DE2B14D /* PersonalLmDatabase.swift */,
+				0A88DE96AF3B47137AD37FE0 /* PersonalLmScorer.swift */,
 				FDD75E9F44B25614D14346F6 /* SharedConstants.swift */,
+				B8AABA1DC1140CDF27957779 /* SpatialKeyProximity.swift */,
 				E7CC2D59442B27EB771C824A /* WordSuggestionEngine.swift */,
 				64D6DE73B0488EB71722BA5F /* Dict */,
 				26CAD5082CA13068CC8DDE33 /* Fonts */,
@@ -344,10 +381,13 @@
 			files = (
 				34D016E72A32089544E6E61F /* Assets.xcassets in Resources */,
 				6AD5DC501FE9A6B923DBF0C3 /* Vazirmatn.ttf in Resources */,
+				911C77054DFDA37E65B84244 /* en_lexicon.bin in Resources */,
 				441C9FDB88CB0CCFE50F9B76 /* en_words.txt in Resources */,
 				16623EE0BE7DF54F6B26A54B /* fa.tzf in Resources */,
+				840678C09CB869C34A463EEF /* fa_lexicon.bin in Resources */,
 				54A167423E51F21FF2C9584A /* fa_words.txt in Resources */,
 				588BE14FE748F5AF20DBF00D /* next_words.txt in Resources */,
+				5B92B8F7BC56615E03F76E82 /* ngram_base.bin in Resources */,
 				77C8A54AC8EFA7042E7F279D /* silero_vad.onnx in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -357,9 +397,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				942A7C9C65CC6EC64F7582EA /* Vazirmatn.ttf in Resources */,
+				A31E82E4D02DCCBD450BDEB8 /* en_lexicon.bin in Resources */,
 				A55EBD82B02AC73833E15949 /* en_words.txt in Resources */,
+				744E43780874A9DFD8B54323 /* fa_lexicon.bin in Resources */,
 				B0626288DD42E0BDE2BE4B98 /* fa_words.txt in Resources */,
 				4D22AD9422B1AE8E224C102A /* next_words.txt in Resources */,
+				7330546A655E8DB65322D9E4 /* ngram_base.bin in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -371,6 +414,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				FD5FBBE08B50E91FDA590F32 /* AvixFont.swift in Sources */,
+				0234825780DDE549F3AC9575 /* CompactNgramModel.swift in Sources */,
+				CB0915E9F2041C26DA824FF5 /* CompactTrieLexicon.swift in Sources */,
 				5F26857DA9EE65A957981F95 /* HapticFeedbackController.swift in Sources */,
 				7A84670E2B38D02B6EE922C7 /* KeyPreviewOverlayView.swift in Sources */,
 				49CAB73A7C1A1300B2CA1004 /* KeyboardCanvasView.swift in Sources */,
@@ -380,7 +425,10 @@
 				C6953B99F9FE6FB06DCF04B6 /* KeyboardViewController.swift in Sources */,
 				8EFBE1315CB4EE5BF461CE75 /* PersianTextNormalizer.swift in Sources */,
 				18C7ECB403F04559DEBD3346 /* PersianVoiceCommands.swift in Sources */,
+				4A4D7053D943ABB008616887 /* PersonalLmDatabase.swift in Sources */,
+				392FF3A323C0DDC6E19772FA /* PersonalLmScorer.swift in Sources */,
 				46DF3DA57DFAAED00AFD2A72 /* SharedConstants.swift in Sources */,
+				B2071CF987A53BE8EE596330 /* SpatialKeyProximity.swift in Sources */,
 				8E448B8382F85C1044B8380A /* WordSuggestionEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -391,13 +439,18 @@
 			files = (
 				12319BF7A62F960EEE0F2F4F /* AvixApp.swift in Sources */,
 				88DEF98AF1DC043A89CC1392 /* AvixFont.swift in Sources */,
+				C962B11B7E875B0C192B3D04 /* CompactNgramModel.swift in Sources */,
+				31485EBE1EBEE56198FB0B2F /* CompactTrieLexicon.swift in Sources */,
 				229E6913FC5AC1A6875905A1 /* ContentView.swift in Sources */,
 				E27EE27AF884FE93513754F5 /* KeyboardLayoutGeometry.swift in Sources */,
 				E2ED28ABC41C520BA6E47941 /* KeyboardLayouts.swift in Sources */,
 				483A372164061FD263F1996E /* KeyboardStateController.swift in Sources */,
 				A8D93A6A150106F153F0059D /* PersianTextNormalizer.swift in Sources */,
 				AE6BA47F48D245475BAA310C /* PersianVoiceCommands.swift in Sources */,
+				19E4303485256129B099425B /* PersonalLmDatabase.swift in Sources */,
+				B8CF801C27A5DAA19C482A98 /* PersonalLmScorer.swift in Sources */,
 				A24C9728795E0996AF6513F6 /* SharedConstants.swift in Sources */,
+				8B344DB3CC92FDB8BBDAB93D /* SpatialKeyProximity.swift in Sources */,
 				EBBC5465DA6FA01EE6894554 /* TinyASREngine.swift in Sources */,
 				BEA3FB4BBDE3BB36F8378BA3 /* WordSuggestionEngine.swift in Sources */,
 			);
@@ -408,12 +461,17 @@
 			buildActionMask = 2147483647;
 			files = (
 				D789C29F97F96FDACE7D09BC /* AvixCoreTests.swift in Sources */,
+				7269BC887AF2BA0263AFE29A /* CompactNgramModel.swift in Sources */,
+				7259ADD709897FD3D6209E70 /* CompactTrieLexicon.swift in Sources */,
 				A764DB0771154BF62BA561F7 /* KeyboardLayoutGeometry.swift in Sources */,
 				6BF46AB62CE60FF2D4831E62 /* KeyboardLayouts.swift in Sources */,
 				C0DB35F36AAF88E42DA7B259 /* KeyboardStateController.swift in Sources */,
 				133D38356923F72FDDAF9EC2 /* PersianTextNormalizer.swift in Sources */,
 				990A677CA8342489A8547A3E /* PersianVoiceCommands.swift in Sources */,
+				9BAE03D56669729CA87728B0 /* PersonalLmDatabase.swift in Sources */,
+				5292391A9F0219B8563E0887 /* PersonalLmScorer.swift in Sources */,
 				C4FBF8F0B6BE7118E76DFFCA /* SharedConstants.swift in Sources */,
+				14E412659DEC7FF5941FDB2F /* SpatialKeyProximity.swift in Sources */,
 				A611B1EF083305623F74A9B0 /* WordSuggestionEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
